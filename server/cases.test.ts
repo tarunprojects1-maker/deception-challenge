@@ -1,0 +1,120 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import request from "supertest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DEMO_CASE } from "../shared/types";
+import { createApp } from "./index";
+import { SEED_CASES } from "./seed";
+import { setStorePath } from "./store";
+
+describe("platform cases API", () => {
+  let tmpDir: string;
+  let storeFile: string;
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "dd-cases-"));
+    storeFile = path.join(tmpDir, "store.json");
+    setStorePath(storeFile);
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it("POST /api/seed creates 12 cases with at least one of each decision and audit entries", async () => {
+    const app = createApp();
+    const res = await request(app).post("/api/seed");
+
+    expect(res.status).toBe(200);
+    expect(SEED_CASES).toHaveLength(12);
+    expect(res.body.seeded).toBe(12);
+    expect(res.body.cases).toHaveLength(12);
+
+    const decisions = new Set(
+      res.body.cases.map((c: { result: { decision: string } }) => c.result.decision),
+    );
+    expect(decisions.has("approve")).toBe(true);
+    expect(decisions.has("reject")).toBe(true);
+    expect(decisions.has("request_info")).toBe(true);
+    expect(decisions.has("escalate")).toBe(true);
+
+    const auditRes = await request(app).get("/api/audit");
+    expect(auditRes.status).toBe(200);
+    expect(auditRes.body).toHaveLength(12);
+
+    const statsRes = await request(app).get("/api/stats");
+    expect(statsRes.status).toBe(200);
+    expect(statsRes.body.total).toBe(12);
+    expect(statsRes.body.byDecision.approve).toBeGreaterThanOrEqual(1);
+    expect(statsRes.body.byDecision.reject).toBeGreaterThanOrEqual(1);
+    expect(statsRes.body.byDecision.request_info).toBeGreaterThanOrEqual(1);
+    expect(statsRes.body.byDecision.escalate).toBeGreaterThanOrEqual(1);
+  });
+
+  it("POST /api/cases saves analyzed case, GET lists/filters, GET /:id handles 404", async () => {
+    const app = createApp();
+    const createRes = await request(app).post("/api/cases").send(DEMO_CASE);
+
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.id).toBe("DD-001");
+    expect(createRes.body.status).toBe("rejected");
+    expect(createRes.body.result.decision).toBe("reject");
+    expect(createRes.body.result.unverifiedClaims).toHaveLength(1);
+    expect(createRes.body.factChecks[0].status).toBe("unsupported");
+    expect(createRes.body.decisiveFactor.recordIds).toEqual([
+      "POL-RET-14",
+      "TX-1001",
+    ]);
+    expect(createRes.body.simulatedActions[0].simulated).toBe(true);
+
+    const listRes = await request(app).get("/api/cases?status=rejected");
+    expect(listRes.status).toBe(200);
+    expect(listRes.body).toHaveLength(1);
+
+    const emptyFilter = await request(app).get("/api/cases?status=approved");
+    expect(emptyFilter.status).toBe(200);
+    expect(emptyFilter.body).toEqual([]);
+
+    const badFilter = await request(app).get("/api/cases?status=unknown");
+    expect(badFilter.status).toBe(400);
+
+    const getOne = await request(app).get("/api/cases/DD-001");
+    expect(getOne.status).toBe(200);
+    expect(getOne.body.id).toBe("DD-001");
+
+    const missing = await request(app).get("/api/cases/NO-SUCH-ID");
+    expect(missing.status).toBe(404);
+  });
+
+  it("POST /api/cases/:id/review keeps engine result, records audit entry, rejects empty note", async () => {
+    const app = createApp();
+    await request(app).post("/api/cases").send(DEMO_CASE);
+
+    const emptyNoteRes = await request(app)
+      .post("/api/cases/DD-001/review")
+      .send({ decision: "approve", note: "   " });
+    expect(emptyNoteRes.status).toBe(400);
+
+    const reviewRes = await request(app)
+      .post("/api/cases/DD-001/review")
+      .send({
+        decision: "approve",
+        note: "Manual goodwill exception approved after offline manager sign-off.",
+      });
+    expect(reviewRes.status).toBe(200);
+    expect(reviewRes.body.status).toBe("overridden");
+    expect(reviewRes.body.overrideDecision).toBe("approve");
+    expect(reviewRes.body.reviewerNote).toBe(
+      "Manual goodwill exception approved after offline manager sign-off.",
+    );
+    // Original engine result must stay unchanged
+    expect(reviewRes.body.result.decision).toBe("reject");
+    expect(reviewRes.body.result.reasonCode).toBe("WINDOW_EXPIRED");
+
+    const auditRes = await request(app).get("/api/audit");
+    expect(auditRes.status).toBe(200);
+    expect(auditRes.body[0].event).toBe("case_overridden");
+    expect(auditRes.body[0].caseId).toBe("DD-001");
+  });
+});
