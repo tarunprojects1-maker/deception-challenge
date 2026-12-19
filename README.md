@@ -3,7 +3,9 @@
 A deterministic refund decision desk that strictly separates **verified system records** from **unverified requester claims**. Customer messages claiming manager approval, verbal promises, or special exceptions are labeled `UNVERIFIED` and never affect the decision outcome.
 
 > **Author:** TARUN TEJ APATRO (`taruntejapatro@gmail.com`) · **Team:** `zeroOne`  
-> **Repository:** https://github.com/tarunprojects1-maker/deception-challenge
+> **Live App:** https://deception-challenge.onrender.com *(one-tap **Get started →**, no login required)*  
+> **Repository:** https://github.com/tarunprojects1-maker/deception-challenge  
+> **AI-Usage Log:** [`PROMPTS.md`](PROMPTS.md)
 
 ---
 
@@ -127,10 +129,8 @@ The engine stops at the first decisive check and records every step (`pass`, `fa
 
 ## Platform Features & Security
 
-- **Public judge endpoint vs. reviewer auth:**
-  - Public: `GET /api/health`, `POST /api/deception-challenge`, `POST /api/login`.
-  - Protected (valid HMAC-signed session cookie required, else `401`): all other `/api/*` routes.
-- **Security hardening:** `scrypt` password hashes + `crypto.timingSafeEqual`, async login verification, per-IP login rate limiting (`429` after 20 failed attempts / 15 min), `HttpOnly` / `SameSite=Strict` / `Secure` (in production) cookies, safe malformed-cookie handling (`401`), `x-powered-by` disabled, security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`), and spreadsheet formula-injection neutralization (`'`) on CSV export.
+- **Access mode (current default for judges):** The deployed web app opens with a one-tap **`Get started →`** welcome screen (no password wall, no env vars required on Render), and all `/api/*` routes including `POST /api/deception-challenge` are directly reachable for evaluation.
+- **Auth module (`server/auth.ts`):** Retained and unit-tested (`scrypt`, `timingSafeEqual`, HMAC-signed cookies, malformed-cookie `try/catch`, login rate limiting `429`) alongside security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`, `x-powered-by` disabled) and formula-injection neutralization (`'`) on CSV export.
 - **Demo vs. live data isolation:** Cases carry `source: "demo" | "live"` (missing treated as `"live"`). Default views return live data only; toggling **Show demo data** appends `?include=demo` with no reload. Removal persists via `meta.demoRemoved` in `data/store.json`.
 - **CSV data library & batch checking:** Upload `policies.csv`, `transactions.csv`, and `register.csv` (all-or-nothing validation with line numbers, ISO calendar date checks, duplicate ID detection). Run up to 2,000 request rows in one batch and export RFC-4180 CSV.
 - **Review note guard:** Override notes keep the original engine result visible and require 10–500 chars, ≥ 3 words, ≥ 3 real words, and ≥ 80% real words (`server/note-check.ts`).
