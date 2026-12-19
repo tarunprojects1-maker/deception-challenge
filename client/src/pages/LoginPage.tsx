@@ -277,6 +277,15 @@ export function LoginPage() {
               >
                 {submitting ? "Signing in..." : "Sign in"}
               </MotionButton>
+
+              <p className="pt-1 text-center text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                Judges: API{" "}
+                <code className="font-mono font-semibold text-slate-700 dark:text-slate-200">
+                  POST /api/deception-challenge
+                </code>{" "}
+                needs no login. Use the demo credentials provided in the
+                submission notes to open the full desk.
+              </p>
             </form>
           </motion.div>
         </div>
