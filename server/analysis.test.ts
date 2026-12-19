@@ -134,4 +134,22 @@ describe("analysis helpers", () => {
       ]);
     }
   });
+
+  it("labels conflicting active official policies accurately in buildDecisiveFactor", () => {
+    const input = {
+      ...DEMO_CASE,
+      policies: [
+        { id: "POL-14", windowDays: 14, status: "active" as const, authority: "official" as const },
+        { id: "POL-30", windowDays: 30, status: "active" as const, authority: "official" as const },
+      ],
+    };
+    const result = decide(input);
+    const factor = buildDecisiveFactor(input, result);
+
+    expect(factor.factor).toMatch(/active official policies/i);
+    expect(factor.detail).toContain("POL-14");
+    expect(factor.detail).toContain("POL-30");
+    expect(factor.detail).not.toMatch(/register entries/i);
+    expect(factor.recordIds).toEqual(["POL-14", "POL-30"]);
+  });
 });

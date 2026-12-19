@@ -261,12 +261,15 @@ export function buildCaseInputFromLibrary(row: ParsedRequestRow): CaseInput {
   };
 }
 
+const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+
 function escapeCsvCell(value: string | null | undefined): string {
-  const str = value ?? "";
-  if (/[",\r\n]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
+  const raw = value ?? "";
+  const neutralized = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
+  if (/[",\r\n]/.test(neutralized)) {
+    return `"${neutralized.replace(/"/g, '""')}"`;
   }
-  return str;
+  return neutralized;
 }
 
 export function formatBatchExportCsv(cases: readonly StoredCase[]): string {

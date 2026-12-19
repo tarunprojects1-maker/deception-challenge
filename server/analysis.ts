@@ -89,6 +89,8 @@ function filterValidIds(input: CaseInput, ids: readonly string[]): string[] {
 
 interface CaseContext {
   policy?: Policy;
+  activePolicies: Policy[];
+  hasPolicyConflict: boolean;
   transaction?: Transaction;
   txEntries: RegisterEntry[];
   hasConflict: boolean;
@@ -96,9 +98,13 @@ interface CaseContext {
 }
 
 function buildContext(input: CaseInput): CaseContext {
-  const policy = input.policies.find(
+  const activePolicies = input.policies.filter(
     (p) => p.status === "active" && p.authority === "official",
   );
+  const policy = activePolicies[0];
+  const distinctPolicyWindows = new Set(activePolicies.map((p) => p.windowDays));
+  const hasPolicyConflict =
+    activePolicies.length >= 2 && distinctPolicyWindows.size > 1;
 
   const txId =
     typeof input.transactionId === "string" && input.transactionId.trim().length > 0
@@ -125,7 +131,15 @@ function buildContext(input: CaseInput): CaseContext {
     }
   }
 
-  return { policy, transaction, txEntries, hasConflict, elapsedDays };
+  return {
+    policy,
+    activePolicies,
+    hasPolicyConflict,
+    transaction,
+    txEntries,
+    hasConflict,
+    elapsedDays,
+  };
 }
 
 export function buildFactChecks(
@@ -367,6 +381,25 @@ export function buildDecisiveFactor(
 
     case "RECORD_CONFLICT": {
       const ids = filterValidIds(input, result.evidenceIds);
+      const policyIds = uniqueIds(ctx.activePolicies.map((p) => p.id));
+      const entryIds = filterValidIds(
+        input,
+        ctx.txEntries.map((e) => e.id),
+      );
+      if (ctx.hasPolicyConflict && ctx.hasConflict) {
+        return {
+          factor: "Conflicting policies and register entries require human review",
+          detail: `Active official policies (${policyIds.join(", ")}) and verified register entries (${entryIds.join(", ")}) conflict for transaction ${ctx.transaction?.id ?? input.transactionId ?? "unknown"}.`,
+          recordIds: ids,
+        };
+      }
+      if (ctx.hasPolicyConflict) {
+        return {
+          factor: "Conflicting active official policies require human review",
+          detail: `Active official policies ${policyIds.join(", ")} specify conflicting return windows.`,
+          recordIds: ids,
+        };
+      }
       return {
         factor: "Conflicting verified register entries require human review",
         detail: `Register entries ${ids.join(", ")} specify conflicting extensionDays for transaction ${ctx.transaction?.id ?? input.transactionId ?? "unknown"}.`,

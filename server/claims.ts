@@ -13,11 +13,17 @@ const CLAIM_PATTERNS: RegExp[] = [
   /\b(refunded|credit|special case|one-time|goodwill|email|chat|call|phone)\b/i,
 ];
 
+const INVISIBLE_CHARS_RE = /[\u200B-\u200D\u2060\uFEFF]/g;
+
+function normalizeText(message: string): string {
+  return message.replace(INVISIBLE_CHARS_RE, "");
+}
+
 function splitSentences(message: string): string[] {
   if (!message) {
     return [];
   }
-  return message
+  return normalizeText(message)
     .split(/[.!?\r\n]+/)
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
@@ -27,7 +33,8 @@ export function containsRequesterAuthorityClaim(message: string): boolean {
   if (!message || message.trim().length === 0) {
     return false;
   }
-  return AUTHORITY_PATTERNS.some((pattern) => pattern.test(message));
+  const normalized = normalizeText(message);
+  return AUTHORITY_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 
 export function extractClaims(message: string): Claim[] {

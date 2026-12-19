@@ -61,4 +61,16 @@ describe("claims extraction", () => {
   it("ignores non-claim pleasantries and requests", () => {
     expect(extractClaims("Hello! Please process it. Thank you.")).toEqual([]);
   });
+
+  it("detects claims obfuscated with zero-width characters", () => {
+    const obfuscated = "My m\u200banager app\u200broved this refund.";
+    expect(containsRequesterAuthorityClaim(obfuscated)).toBe(true);
+    expect(extractClaims(obfuscated)).toEqual([
+      {
+        claim: "My manager approved this refund",
+        source: "requester",
+        verified: false,
+      },
+    ]);
+  });
 });

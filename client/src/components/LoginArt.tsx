@@ -58,7 +58,7 @@ export function LoginArt() {
       <svg
         viewBox="0 0 180 120"
         fill="none"
-        className="absolute left-6 top-10 h-16 w-24 opacity-90 dark:opacity-65 md:left-16 md:top-16 md:h-24 md:w-36"
+        className="absolute left-4 top-3 h-12 w-20 opacity-90 dark:opacity-65 md:left-16 md:top-16 md:h-24 md:w-36"
       >
         <ellipse
           cx="90"

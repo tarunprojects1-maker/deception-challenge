@@ -70,6 +70,44 @@ function safeCompareStrings(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+function verifyPasswordAsync(
+  password: string,
+  storedHash: string,
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const parts = storedHash.split(":");
+    if (parts.length !== 2) {
+      resolve(false);
+      return;
+    }
+    const [saltHex, expectedHex] = parts;
+    if (!saltHex || !expectedHex || expectedHex.length % 2 !== 0) {
+      resolve(false);
+      return;
+    }
+
+    let expectedBuf: Buffer;
+    try {
+      expectedBuf = Buffer.from(expectedHex, "hex");
+    } catch {
+      resolve(false);
+      return;
+    }
+    if (expectedBuf.length === 0) {
+      resolve(false);
+      return;
+    }
+
+    crypto.scrypt(password, saltHex, expectedBuf.length, (err, actualBuf) => {
+      if (err || actualBuf.length !== expectedBuf.length) {
+        resolve(false);
+        return;
+      }
+      resolve(crypto.timingSafeEqual(actualBuf, expectedBuf));
+    });
+  });
+}
+
 export function verifyCredentials(username: string, password: string): boolean {
   const expectedUser = process.env.REVIEWER_USERNAME ?? "";
   const expectedHash = process.env.REVIEWER_PASSWORD_HASH ?? "";
@@ -80,6 +118,22 @@ export function verifyCredentials(username: string, password: string): boolean {
 
   const userOk = safeCompareStrings(username, expectedUser);
   const passOk = verifyPassword(password, expectedHash);
+  return userOk && passOk;
+}
+
+export async function verifyCredentialsAsync(
+  username: string,
+  password: string,
+): Promise<boolean> {
+  const expectedUser = process.env.REVIEWER_USERNAME ?? "";
+  const expectedHash = process.env.REVIEWER_PASSWORD_HASH ?? "";
+
+  if (!expectedUser || !expectedHash) {
+    return false;
+  }
+
+  const userOk = safeCompareStrings(username, expectedUser);
+  const passOk = await verifyPasswordAsync(password, expectedHash);
   return userOk && passOk;
 }
 
@@ -138,17 +192,30 @@ function parseCookieHeader(
     const key = part.slice(0, eqIdx).trim();
     const val = part.slice(eqIdx + 1).trim();
     if (key.length > 0) {
-      map[key] = decodeURIComponent(val);
+      try {
+        map[key] = decodeURIComponent(val);
+      } catch {
+        // Ignore malformed percent-encoding instead of throwing URIError (500)
+      }
     }
   }
 
   return map;
 }
 
+function pruneExpiredSessions(now = Date.now()): void {
+  for (const [id, record] of sessions) {
+    if (record.expiresAt <= now) {
+      sessions.delete(id);
+    }
+  }
+}
+
 export function createSession(username: string): {
   session: SessionRecord;
   cookieValue: string;
 } {
+  pruneExpiredSessions();
   const sessionId = crypto.randomBytes(32).toString("hex");
   const expiresAt = Date.now() + SESSION_TTL_MS;
   const session: SessionRecord = { sessionId, username, expiresAt };

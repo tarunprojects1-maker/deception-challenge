@@ -10,24 +10,23 @@ import {
   appendAudit,
   countDemoCases,
   getCase,
-  getStorePath,
+  getDemoRemoved,
   saveCase,
+  setDemoRemoved,
   statusFromDecision,
   type StoredCase,
 } from "./store";
 
-const demoRemovedStorePaths = new Set<string>();
-
 export function markDemoRemoved(): void {
-  demoRemovedStorePaths.add(getStorePath());
+  setDemoRemoved(true);
 }
 
 export function clearDemoRemoved(): void {
-  demoRemovedStorePaths.delete(getStorePath());
+  setDemoRemoved(false);
 }
 
 export function ensureDemoLoaded(): void {
-  if (demoRemovedStorePaths.has(getStorePath())) {
+  if (getDemoRemoved()) {
     return;
   }
   if (countDemoCases() === 0) {

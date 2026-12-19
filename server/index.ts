@@ -25,7 +25,7 @@ import {
   destroySessionFromCookieHeader,
   requireAuth,
   setSessionCookie,
-  verifyCredentials,
+  verifyCredentialsAsync,
   type AuthRequest,
 } from "./auth";
 import {
@@ -176,9 +176,25 @@ export interface AppOptions {
   decideFn?: (input: CaseInput) => EngineResult;
 }
 
+const LOGIN_RATE_LIMIT_MAX = 20;
+const LOGIN_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+
 export function createApp(options: AppOptions = {}) {
   const runDecision = options.decideFn ?? decide;
+  const loginAttempts = new Map<string, { count: number; resetAt: number }>();
   const app = express();
+
+  app.disable("x-powered-by");
+  app.use((_req: Request, res: Response, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader(
+      "Permissions-Policy",
+      "camera=(), microphone=(), geolocation=()",
+    );
+    next();
+  });
 
   app.use(
     cors({
@@ -222,18 +238,50 @@ export function createApp(options: AppOptions = {}) {
     res.status(200).json(result);
   });
 
-  app.post("/api/login", (req: Request, res: Response) => {
+  app.post("/api/login", async (req: Request, res: Response) => {
+    const now = Date.now();
+    const clientIp = req.ip || req.socket.remoteAddress || "unknown";
+    const entry = loginAttempts.get(clientIp);
+    if (entry && entry.resetAt <= now) {
+      loginAttempts.delete(clientIp);
+    } else if (entry && entry.count >= LOGIN_RATE_LIMIT_MAX) {
+      const retryAfterSec = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+      res.setHeader("Retry-After", String(retryAfterSec));
+      res.status(429).json({
+        error: "TOO_MANY_REQUESTS",
+        message: "Too many login attempts. Please try again later.",
+      });
+      return;
+    }
+
+    const recordFailure = () => {
+      const current = loginAttempts.get(clientIp);
+      if (!current || current.resetAt <= now) {
+        loginAttempts.set(clientIp, {
+          count: 1,
+          resetAt: now + LOGIN_RATE_LIMIT_WINDOW_MS,
+        });
+      } else {
+        current.count += 1;
+      }
+    };
+
     const parsed = LoginBodySchema.safeParse(req.body);
     if (!parsed.success) {
+      recordFailure();
       res.status(401).json({ error: "INVALID_CREDENTIALS" });
       return;
     }
 
     const { username, password } = parsed.data;
-    if (!verifyCredentials(username, password)) {
+    const valid = await verifyCredentialsAsync(username, password);
+    if (!valid) {
+      recordFailure();
       res.status(401).json({ error: "INVALID_CREDENTIALS" });
       return;
     }
+
+    loginAttempts.delete(clientIp);
 
     try {
       const { cookieValue } = createSession(username);

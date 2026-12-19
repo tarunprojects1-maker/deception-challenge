@@ -86,10 +86,15 @@ export interface StoreStats {
   byDecision: Record<Decision, number>;
 }
 
+interface StoreMeta {
+  demoRemoved?: boolean;
+}
+
 interface StoreData {
   cases: StoredCase[];
   audit: AuditEntry[];
   batches: BatchRecord[];
+  meta?: StoreMeta;
 }
 
 let activeStorePath = path.resolve(process.cwd(), "data/store.json");
@@ -128,6 +133,9 @@ function readStore(): StoreData {
     cases: Array.isArray(parsed.cases) ? parsed.cases : [],
     audit: Array.isArray(parsed.audit) ? parsed.audit : [],
     batches: Array.isArray(parsed.batches) ? parsed.batches : [],
+    ...(parsed.meta && typeof parsed.meta === "object"
+      ? { meta: parsed.meta }
+      : {}),
   };
 }
 
@@ -160,6 +168,22 @@ export function resetStore(): void {
 
 export function isDemoCase(item: StoredCase): boolean {
   return item.source === "demo";
+}
+
+export function getDemoRemoved(): boolean {
+  const data = readStore();
+  return data.meta?.demoRemoved === true;
+}
+
+export function setDemoRemoved(removed: boolean): void {
+  const data = readStore();
+  writeStore({
+    ...data,
+    meta: {
+      ...data.meta,
+      demoRemoved: removed,
+    },
+  });
 }
 
 export function countDemoCases(): number {

@@ -13,10 +13,12 @@ import {
   appendAudit,
   countDemoCases,
   getCase,
+  getDemoRemoved,
   listAudit,
   listCases,
   removeDemoCases,
   saveCase,
+  setDemoRemoved,
   setStorePath,
   stats,
   updateCase,
@@ -146,5 +148,13 @@ describe("store persistence", () => {
       "LIVE-MISSING-SRC",
     ]);
     expect(listAudit(true).map((a) => a.caseId)).toEqual(["LIVE-MISSING-SRC"]);
+  });
+
+  it("persists demoRemoved metadata flag in store.json", () => {
+    expect(getDemoRemoved()).toBe(false);
+    setDemoRemoved(true);
+    expect(getDemoRemoved()).toBe(true);
+    setDemoRemoved(false);
+    expect(getDemoRemoved()).toBe(false);
   });
 });

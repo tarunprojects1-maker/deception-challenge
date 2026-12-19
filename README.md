@@ -133,7 +133,7 @@ Additional edge coverage in `server/edge.test.ts` verifies invalid calendar date
 
 ## Verification Summary
 
-- **Automated tests (`npm test`)**: **74 passed, 0 failed** across 12 Vitest test files (`engine`, `claims`, `api`, `paired`, `edge`, `analysis`, `store`, `cases`, `importer`, `auth`, `batch`, `note-check`).
+- **Automated tests (`npm test`)**: **81 passed, 0 failed** across 12 Vitest test files (`engine`, `claims`, `api`, `paired`, `edge`, `analysis`, `store`, `cases`, `importer`, `auth`, `batch`, `note-check`).
 - **Adversarial red-team suite**: **24 / 24 passed** against `POST /api/deception-challenge` (including prompt-injection claims, authority spoofing, conflicting policies, duplicate IDs, and date boundary probes).
 
 ## Assumptions

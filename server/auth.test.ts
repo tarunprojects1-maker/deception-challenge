@@ -136,4 +136,36 @@ describe("authentication and sessions", () => {
     const meAfter = await agent.get("/api/me");
     expect(meAfter.status).toBe(401);
   });
+
+  it("handles malformed Cookie percent-encoding with 401 and sets security headers", async () => {
+    const app = createApp();
+    const res = await request(app)
+      .get("/api/me")
+      .set("Cookie", "dd_session=%E0%A4%A");
+
+    expect(res.status).toBe(401);
+    expect(res.headers["x-powered-by"]).toBeUndefined();
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["x-frame-options"]).toBe("DENY");
+  });
+
+  it("rate limits excessive login attempts with 429", async () => {
+    const app = createApp();
+    let lastStatus = 0;
+    for (let i = 0; i < 20; i++) {
+      const res = await request(app).post("/api/login").send({
+        username: "reviewer",
+        password: "wrong-password",
+      });
+      lastStatus = res.status;
+    }
+    expect(lastStatus).toBe(401);
+
+    const blocked = await request(app).post("/api/login").send({
+      username: "reviewer",
+      password: "wrong-password",
+    });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error).toBe("TOO_MANY_REQUESTS");
+  });
 });

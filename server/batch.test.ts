@@ -8,6 +8,7 @@ import { clearAllSessions, hashPassword } from "./auth";
 import {
   EXPORT_CSV_HEADER,
   MAX_BATCH_ROWS,
+  formatBatchExportCsv,
   parseRequestsCsv,
 } from "./batch";
 import { setLibraryPath } from "./importer";
@@ -183,5 +184,45 @@ describe("batch checking, export CSV, and daily summary", () => {
     expect(
       oneRes.body.cases.every((c: { source?: string }) => c.source === "live"),
     ).toBe(true);
+  });
+
+  it("neutralizes spreadsheet formula prefixes in exported CSV cells", () => {
+    const csv = formatBatchExportCsv([
+      {
+        id: "=CMD()",
+        input: {
+          caseId: "=CMD()",
+          requestDate: "2026-11-22",
+          requestType: "refund",
+          transactionId: "TX-1001",
+          customerMessage: "Test",
+          policies: [],
+          transactions: [],
+          registerStatus: "available",
+          registerEntries: [],
+        },
+        result: {
+          caseId: "=CMD()",
+          decision: "reject",
+          reasonCode: "WINDOW_EXPIRED",
+          evidenceIds: ["POL-RET-14"],
+          missingFields: [],
+          unverifiedClaims: [],
+          explanation: "Rejected",
+          trace: [],
+        },
+        factChecks: [],
+        decisiveFactor: { factor: "", detail: "", recordIds: [] },
+        simulatedActions: [],
+        status: "rejected",
+        reviewerNote: "+1+1",
+        overrideDecision: null,
+        createdAt: "2026-12-19T00:00:00Z",
+        updatedAt: "2026-12-19T00:00:00Z",
+      },
+    ]);
+
+    expect(csv).toContain("\n'=CMD(),");
+    expect(csv).toContain(",'+1+1,");
   });
 });

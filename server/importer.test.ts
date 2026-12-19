@@ -116,6 +116,20 @@ describe("CSV importer and data library", () => {
     expect(parsed.errors[1].message).toMatch(/Duplicate ID/i);
   });
 
+  it("rejects invalid calendar dates in transactions CSV", () => {
+    const text = [
+      "id,purchaseDate,amount",
+      "TX-OK,2026-11-01,100",
+      "TX-BAD,2026-13-45,100",
+      "TX-LEAP,2026-02-29,100",
+    ].join("\n");
+
+    const parsed = parseCsv("transactions", text);
+    expect(parsed.rows.map((r) => r.id)).toEqual(["TX-OK"]);
+    expect(parsed.errors.map((e) => e.line)).toEqual([3, 4]);
+    expect(parsed.errors[0].message).toMatch(/Invalid calendar date/i);
+  });
+
   it("POST /api/import refuses to save when any file has errors and supports valid imports", async () => {
     const app = createApp();
     const agent = await loginAgent(app);
