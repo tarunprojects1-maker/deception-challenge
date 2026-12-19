@@ -2,8 +2,13 @@ import readline from "node:readline";
 import { hashPassword } from "../server/auth";
 
 function readPassword(): Promise<string> {
-  const argPassword = process.argv[2];
-  if (argPassword !== undefined && argPassword.length > 0) {
+  if (process.argv.length >= 3) {
+    const argPassword = process.argv[2];
+    if (argPassword.trim().length === 0) {
+      return Promise.reject(
+        new Error("Error: password must not be empty or whitespace-only."),
+      );
+    }
     return Promise.resolve(argPassword);
   }
 
@@ -14,8 +19,10 @@ function readPassword(): Promise<string> {
     });
     rl.question("Enter reviewer password to hash: ", (answer) => {
       rl.close();
-      if (!answer) {
-        reject(new Error("Password must not be empty"));
+      if (answer.trim().length === 0) {
+        reject(
+          new Error("Error: password must not be empty or whitespace-only."),
+        );
         return;
       }
       resolve(answer);
