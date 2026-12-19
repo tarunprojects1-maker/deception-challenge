@@ -12,6 +12,68 @@ export {
   type Transaction,
 } from "../../shared/types";
 
+export type FactCheckStatus =
+  | "contradicted"
+  | "unsupported"
+  | "unverifiable"
+  | "consistent";
+
+export interface FactCheck {
+  claim: string;
+  status: FactCheckStatus;
+  against: string[];
+  explanation: string;
+}
+
+export interface DecisiveFactor {
+  factor: string;
+  detail: string;
+  recordIds: string[];
+}
+
+export interface SimulatedAction {
+  action: string;
+  caseId: string;
+  timestamp: string;
+  simulated: true;
+}
+
+export type CaseStatus =
+  | "open"
+  | "approved"
+  | "rejected"
+  | "escalated"
+  | "awaiting_info"
+  | "overridden";
+
+export interface StoredCase {
+  id: string;
+  input: import("../../shared/types").CaseInput;
+  result: import("../../shared/types").EngineResult;
+  factChecks: FactCheck[];
+  decisiveFactor: DecisiveFactor;
+  simulatedActions: SimulatedAction[];
+  status: CaseStatus;
+  reviewerNote: string | null;
+  overrideDecision: "approve" | "reject" | "escalate" | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuditEntry {
+  id: string;
+  at: string;
+  caseId: string;
+  event: string;
+  detail: string;
+}
+
+export interface StoreStats {
+  total: number;
+  byStatus: Record<CaseStatus, number>;
+  byDecision: Record<import("../../shared/types").Decision, number>;
+}
+
 export interface ApiIssue {
   path?: Array<string | number>;
   message: string;
@@ -31,7 +93,10 @@ export interface ActionLogEntry {
   message: string;
 }
 
-export const SIMULATED_ACTION_LABELS: Record<ActionLogEntry["decision"], string> = {
+export const SIMULATED_ACTION_LABELS: Record<
+  ActionLogEntry["decision"],
+  string
+> = {
   approve: "Refund simulated (no payment executed)",
   reject: "Rejection notice simulated",
   request_info: "Verification request simulated",

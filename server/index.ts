@@ -56,6 +56,12 @@ export function createApp(options: AppOptions = {}) {
     res.status(200).json({ status: "ok" });
   });
 
+  app.post("/api/claims", (req: Request, res: Response) => {
+    const message =
+      typeof req.body?.message === "string" ? req.body.message : "";
+    res.status(200).json({ claims: extractClaims(message) });
+  });
+
   app.post("/api/deception-challenge", (req: Request, res: Response) => {
     const parsed = CaseInputSchema.safeParse(req.body);
     if (!parsed.success) {

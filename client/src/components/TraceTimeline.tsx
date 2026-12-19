@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import type { TraceResult, TraceStep } from "../types";
 
 interface TraceTimelineProps {
@@ -35,10 +36,16 @@ export function TraceTimeline({ trace }: TraceTimelineProps) {
       </h3>
 
       <ol className="relative ml-2 space-y-4 border-l-2 border-slate-200 pl-6 dark:border-slate-700">
-        {trace.map((item) => {
+        {trace.map((item, idx) => {
           const style = STEP_STYLES[item.result];
           return (
-            <li key={`${item.step}-${item.check}`} className="relative">
+            <motion.li
+              key={`${item.step}-${item.check}`}
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.25, delay: idx * 0.08 }}
+              className="relative"
+            >
               <span
                 className={`absolute -left-[33px] top-1 h-4 w-4 rounded-full border-2 ${style.dot}`}
                 aria-hidden="true"
@@ -59,7 +66,7 @@ export function TraceTimeline({ trace }: TraceTimelineProps) {
               <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                 {item.detail}
               </p>
-            </li>
+            </motion.li>
           );
         })}
       </ol>

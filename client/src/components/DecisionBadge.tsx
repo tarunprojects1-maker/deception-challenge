@@ -1,9 +1,11 @@
+import { motion } from "framer-motion";
 import type { Decision, ReasonCode } from "../types";
 
 interface DecisionBadgeProps {
   caseId: string;
   decision: Decision;
   reasonCode: ReasonCode;
+  compact?: boolean;
 }
 
 const DECISION_STYLES: Record<
@@ -40,12 +42,17 @@ export function DecisionBadge({
   caseId,
   decision,
   reasonCode,
+  compact = false,
 }: DecisionBadgeProps) {
   const style = DECISION_STYLES[decision];
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <div
+      className={`rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 ${
+        compact ? "p-5" : "p-6"
+      }`}
+    >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           Decision Outcome
         </h2>
@@ -55,12 +62,18 @@ export function DecisionBadge({
       </div>
 
       <div className="flex flex-col items-start gap-3">
-        <div
-          className={`inline-flex items-center gap-3 rounded-2xl border px-5 py-3 text-2xl font-bold tracking-tight ${style.badge}`}
+        <motion.div
+          key={`${caseId}-${decision}-${reasonCode}`}
+          initial={{ scale: 0.85, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 320, damping: 22 }}
+          className={`inline-flex items-center gap-3 rounded-2xl border font-bold tracking-tight ${
+            compact ? "px-4 py-2 text-xl" : "px-5 py-3 text-2xl"
+          } ${style.badge}`}
         >
           <span className={`h-3.5 w-3.5 rounded-full ${style.dot}`} />
           <span>{style.label}</span>
-        </div>
+        </motion.div>
 
         <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
           <span className="font-medium text-slate-500 dark:text-slate-400">
