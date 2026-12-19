@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { fetchCases, fetchStats } from "../api";
+import { fetchCases, fetchDailySummary, fetchStats } from "../api";
 import { CountUp } from "../components/CountUp";
 import { DecisionChip, StatusChip } from "../components/StatusChips";
 import { useAppContext } from "../context/AppContext";
-import type { Decision, StoredCase, StoreStats } from "../types";
+import type {
+  DailySummary,
+  Decision,
+  StoredCase,
+  StoreStats,
+} from "../types";
 
 const DECISION_BAR_META: Array<{
   key: Decision;
@@ -22,7 +27,25 @@ export function DashboardPage() {
   const { dataVersion, pushToast } = useAppContext();
   const [statsData, setStatsData] = useState<StoreStats | null>(null);
   const [recentCases, setRecentCases] = useState<StoredCase[]>([]);
+  const [summaryDate, setSummaryDate] = useState(() =>
+    new Date().toISOString().slice(0, 10),
+  );
+  const [dailySummary, setDailySummary] = useState<DailySummary | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetchDailySummary(summaryDate)
+      .then((summary) => {
+        if (active) setDailySummary(summary);
+      })
+      .catch(() => {
+        if (active) setDailySummary(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [summaryDate, dataVersion]);
 
   useEffect(() => {
     let active = true;
@@ -125,6 +148,79 @@ export function DashboardPage() {
           </motion.div>
         ))}
       </div>
+
+      {/* Today's summary */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Today's summary
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Counts for cases created on {summaryDate} (UTC).
+            </p>
+          </div>
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span>Date</span>
+            <input
+              type="date"
+              value={summaryDate}
+              onChange={(e) => setSummaryDate(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {[
+            { label: "Total", value: dailySummary?.total ?? 0 },
+            { label: "Approve", value: dailySummary?.byDecision.approve ?? 0 },
+            { label: "Reject", value: dailySummary?.byDecision.reject ?? 0 },
+            {
+              label: "Request info",
+              value: dailySummary?.byDecision.request_info ?? 0,
+            },
+            {
+              label: "Escalate",
+              value: dailySummary?.byDecision.escalate ?? 0,
+            },
+          ].map((tile) => (
+            <div
+              key={tile.label}
+              className="rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-3 dark:border-slate-800 dark:bg-slate-800/40"
+            >
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {tile.label}
+              </div>
+              <div className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                {tile.value}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {dailySummary && dailySummary.actionNeeded.length > 0 && (
+          <div className="mt-4">
+            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Awaiting info or escalated ({dailySummary.actionNeeded.length})
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {dailySummary.actionNeeded.map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/cases/${encodeURIComponent(item.id)}`}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs transition hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-800/60"
+                >
+                  <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                    {item.id}
+                  </span>
+                  <StatusChip status={item.status} />
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* Decision distribution bar chart */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">

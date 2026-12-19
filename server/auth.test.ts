@@ -1,5 +1,6 @@
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DEMO_CASE } from "../shared/types";
 import { clearAllSessions, hashPassword } from "./auth";
 import { createApp } from "./index";
 
@@ -35,19 +36,21 @@ describe("authentication and sessions", () => {
     expect(res.body).toEqual({ status: "ok" });
   });
 
-  it("returns 401 on protected routes without a session cookie", async () => {
+  it("allows unauthenticated POST /api/deception-challenge with DEMO_CASE while keeping /api/cases protected", async () => {
     const app = createApp();
 
-    const meRes = await request(app).get("/api/me");
-    expect(meRes.status).toBe(401);
+    const judgeRes = await request(app)
+      .post("/api/deception-challenge")
+      .send(DEMO_CASE);
+    expect(judgeRes.status).toBe(200);
+    expect(judgeRes.body.decision).toBe("reject");
+    expect(judgeRes.body.reasonCode).toBe("WINDOW_EXPIRED");
 
     const casesRes = await request(app).get("/api/cases");
     expect(casesRes.status).toBe(401);
 
-    const challengeRes = await request(app)
-      .post("/api/deception-challenge")
-      .send({});
-    expect(challengeRes.status).toBe(401);
+    const meRes = await request(app).get("/api/me");
+    expect(meRes.status).toBe(401);
   });
 
   it("logs in with correct password, sets httpOnly SameSite=Strict cookie, and accesses /api/me", async () => {

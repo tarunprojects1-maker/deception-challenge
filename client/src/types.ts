@@ -130,6 +130,41 @@ export interface FromLibraryInput {
   registerStatus: "available" | "unavailable";
 }
 
+export interface BatchErrorRecord {
+  line: number;
+  message: string;
+}
+
+export interface BatchRecord {
+  id: string;
+  createdAt: string;
+  fileName: string;
+  rowCount: number;
+  validCount: number;
+  errorCount: number;
+  caseIds: string[];
+  errors: BatchErrorRecord[];
+  countsByDecision: Record<import("../../shared/types").Decision, number>;
+}
+
+export interface BatchUploadResponse {
+  batch: BatchRecord;
+  errors: BatchErrorRecord[];
+  results: StoredCase[];
+}
+
+export interface BatchDetailResponse extends BatchRecord {
+  cases: StoredCase[];
+}
+
+export interface DailySummary {
+  date: string;
+  total: number;
+  byStatus: Record<CaseStatus, number>;
+  byDecision: Record<import("../../shared/types").Decision, number>;
+  actionNeeded: StoredCase[];
+}
+
 export const SIMULATED_ACTION_LABELS: Record<
   ActionLogEntry["decision"],
   string

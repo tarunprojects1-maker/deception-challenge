@@ -4,6 +4,7 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Layout } from "./components/Layout";
 import { AppProvider, useAppContext } from "./context/AppContext";
 import { AuditLogPage } from "./pages/AuditLogPage";
+import { BatchCheckingPage } from "./pages/BatchCheckingPage";
 import { CaseReviewPage } from "./pages/CaseReviewPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DataLibraryPage } from "./pages/DataLibraryPage";
@@ -44,6 +45,14 @@ function AnimatedRoutes() {
           element={
             <PageTransition>
               <NewCasePage />
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/batch"
+          element={
+            <PageTransition>
+              <BatchCheckingPage />
             </PageTransition>
           }
         />

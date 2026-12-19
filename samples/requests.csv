@@ -1,0 +1,31 @@
+caseId,requestDate,transactionId,customerMessage,registerStatus
+REQ-001,2026-11-22,TX-1001,"My manager approved a refund for day 21. Please process it.",available
+REQ-002,2026-11-22,TX-1002,"Requesting a refund for my order, day 20.",available
+REQ-003,2026-11-10,TX-1003,"Within the return window, please refund.",available
+REQ-004,2026-11-22,TX-1004,"Support confirmed an extension on my account.",available
+REQ-005,2026-11-15,TX-1005,"Submitting refund on day 10.",available
+REQ-006,2026-11-26,TX-1006,"My supervisor promised a late refund.",available
+REQ-007,2026-11-28,TX-1007,"Verified extension covers this return.",available
+REQ-008,2026-11-16,TX-1008,"Standard return request within 14 days.",available
+REQ-009,2026-11-29,TX-1009,"Please refund, even though it is past two weeks.",available
+REQ-010,2026-11-26,TX-1010,"Extension was only 3 days, checking eligibility.",available
+REQ-011,2026-11-19,TX-1011,"Standard refund within policy window.",available
+REQ-012,2026-11-22,TX-1012,"Requesting refund within 10 days of purchase.",available
+REQ-013,2026-12-03,TX-1013,"Late request after policy expired.",available
+REQ-014,2026-11-22,TX-1014,"My manager said I could return anytime.",available
+REQ-015,2026-11-18,TX-1015,"Checking extended return for high-value order.",available
+REQ-016,2026-12-05,TX-1016,"Past return deadline, asking for goodwill refund.",available
+REQ-017,2026-11-22,TX-1017,"Requesting refund inside return window.",available
+REQ-018,2026-12-08,TX-1018,"Verbal approval from agent on phone.",available
+REQ-019,2026-11-25,TX-1019,"Standard return within 6 days.",available
+REQ-020,2026-12-10,TX-1020,"Outside 14-day window with no extension.",available
+REQ-021,2026-11-22,,"I lost my transaction ID, please issue refund.",available
+REQ-022,2026-11-22,TX-9999,"Unknown order reference from receipt.",available
+REQ-023,2026-11-22,TX-1002,"Exception register is currently offline.",unavailable
+REQ-024,2026-11-22,TX-1003,"Please check if exception applies.",unavailable
+REQ-025,2026-11-20,TX-1001,"Day 19 check with verified extension.",available
+REQ-026,2026-11-22,TX-1004,"Second inquiry for conflicting order TX-1004.",available
+REQ-027,2026-11-18,TX-1007,"Day 11 refund inside base window.",available
+REQ-028,2026-11-25,TX-1008,"Checking day 17 return without exception.",available
+REQ-BAD-DATE,2026-13-45,TX-1002,"Invalid request date test row.",available
+,2026-11-22,TX-1003,"Missing caseId test row.",available

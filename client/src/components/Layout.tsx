@@ -7,6 +7,7 @@ import { ToastHost } from "./ToastHost";
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", end: true },
   { to: "/new", label: "New case", end: false },
+  { to: "/batch", label: "Batch checking", end: false },
   { to: "/queue", label: "Queue", end: false },
   { to: "/lab", label: "Paired lab", end: false },
   { to: "/library", label: "Data library", end: false },

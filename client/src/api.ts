@@ -2,9 +2,13 @@ import type {
   ApiErrorPayload,
   ApiIssue,
   AuditEntry,
+  BatchDetailResponse,
+  BatchRecord,
+  BatchUploadResponse,
   CaseInput,
   CaseStatus,
   Claim,
+  DailySummary,
   EngineResult,
   FromLibraryInput,
   ImportResponse,
@@ -174,4 +178,48 @@ export function logoutRequest(): Promise<{ authenticated: boolean }> {
   return requestJson<{ authenticated: boolean }>("/api/logout", {
     method: "POST",
   });
+}
+
+export function uploadBatch(
+  fileName: string,
+  csv: string,
+): Promise<BatchUploadResponse> {
+  return requestJson<BatchUploadResponse>("/api/batches", {
+    method: "POST",
+    body: JSON.stringify({ fileName, csv }),
+  });
+}
+
+export function fetchBatches(): Promise<BatchRecord[]> {
+  return requestJson<BatchRecord[]>("/api/batches");
+}
+
+export function fetchBatch(id: string): Promise<BatchDetailResponse> {
+  return requestJson<BatchDetailResponse>(
+    `/api/batches/${encodeURIComponent(id)}`,
+  );
+}
+
+export async function downloadBatchExportCsv(id: string): Promise<void> {
+  const response = await fetch(
+    `${API_BASE}/api/batches/${encodeURIComponent(id)}/export.csv`,
+    { credentials: "include" },
+  );
+  if (!response.ok) {
+    throw new Error(`Export failed (${response.status})`);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `batch-${id}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+export function fetchDailySummary(date?: string): Promise<DailySummary> {
+  const query = date ? `?date=${encodeURIComponent(date)}` : "";
+  return requestJson<DailySummary>(`/api/summary${query}`);
 }

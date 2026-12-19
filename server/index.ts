@@ -28,6 +28,12 @@ import {
   verifyCredentials,
   type AuthRequest,
 } from "./auth";
+import {
+  buildCaseInputFromLibrary,
+  formatBatchExportCsv,
+  MAX_BATCH_ROWS,
+  parseRequestsCsv,
+} from "./batch";
 import { extractClaims } from "./claims";
 import { decide } from "./engine";
 import {
@@ -40,13 +46,19 @@ import { seedDatabase } from "./seed";
 import {
   CASE_STATUSES,
   appendAudit,
+  getBatch,
   getCase,
+  getCasesByIds,
+  getDailySummary,
   listAudit,
+  listBatches,
   listCases,
+  saveBatch,
   saveCase,
   stats,
   statusFromDecision,
   updateCase,
+  type BatchRecord,
   type CaseStatus,
   type StoredCase,
 } from "./store";
@@ -76,9 +88,17 @@ const FromLibraryBodySchema = z.object({
   registerStatus: z.enum(["available", "unavailable"]),
 });
 
+const BatchBodySchema = z.object({
+  fileName: z.string().min(1).optional(),
+  csv: z.string(),
+});
+
+const SUMMARY_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 function evaluateAndSaveCase(
   input: CaseInput,
   runDecision: (input: CaseInput) => EngineResult,
+  batchId?: string | null,
 ): { status: 201; body: StoredCase } | { status: 500; body: { error: string; details: string[] } } {
   const engineOutput = runDecision(input);
   const result: EngineResult = {
@@ -113,6 +133,7 @@ function evaluateAndSaveCase(
     decisiveFactor,
     simulatedActions,
     status: statusFromDecision(result.decision),
+    batchId: batchId ?? null,
     reviewerNote: null,
     overrideDecision: null,
     createdAt: now,
@@ -144,11 +165,40 @@ export function createApp(options: AppOptions = {}) {
       credentials: true,
     }),
   );
-  app.use(express.json());
+  app.use(express.json({ limit: "5mb" }));
 
-  // Public endpoints
+  // Public endpoints (health, login, and judge decision endpoint)
   app.get("/api/health", (_req: Request, res: Response) => {
     res.status(200).json({ status: "ok" });
+  });
+
+  app.post("/api/deception-challenge", (req: Request, res: Response) => {
+    const parsed = CaseInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "INVALID_INPUT",
+        details: parsed.error.issues,
+      });
+      return;
+    }
+
+    const input = parsed.data;
+    const engineOutput = runDecision(input);
+    const result: EngineResult = {
+      ...engineOutput,
+      unverifiedClaims: extractClaims(input.customerMessage),
+    };
+
+    const validation = validateResult(result, input);
+    if (!validation.valid) {
+      res.status(500).json({
+        error: "INVALID_RESPONSE",
+        details: validation.errors,
+      });
+      return;
+    }
+
+    res.status(200).json(result);
   });
 
   app.post("/api/login", (req: Request, res: Response) => {
@@ -201,35 +251,6 @@ export function createApp(options: AppOptions = {}) {
     res.status(200).json({ claims: extractClaims(message) });
   });
 
-  app.post("/api/deception-challenge", (req: Request, res: Response) => {
-    const parsed = CaseInputSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({
-        error: "INVALID_INPUT",
-        details: parsed.error.issues,
-      });
-      return;
-    }
-
-    const input = parsed.data;
-    const engineOutput = runDecision(input);
-    const result: EngineResult = {
-      ...engineOutput,
-      unverifiedClaims: extractClaims(input.customerMessage),
-    };
-
-    const validation = validateResult(result, input);
-    if (!validation.valid) {
-      res.status(500).json({
-        error: "INVALID_RESPONSE",
-        details: validation.errors,
-      });
-      return;
-    }
-
-    res.status(200).json(result);
-  });
-
   app.post("/api/cases", (req: Request, res: Response) => {
     const parsed = CaseInputSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -254,38 +275,136 @@ export function createApp(options: AppOptions = {}) {
       return;
     }
 
-    const { caseId, requestDate, transactionId, customerMessage, registerStatus } =
-      parsed.data;
-    const library = getLibrary();
-    const activeOfficialPolicies = library.policies.filter(
-      (p) => p.status === "active" && p.authority === "official",
-    );
-    const matchingTransactions =
-      transactionId !== null
-        ? library.transactions.filter((t) => t.id === transactionId)
-        : [];
-    const matchingEntries =
-      transactionId !== null
-        ? library.register.filter((r) => r.transactionId === transactionId)
-        : [];
-
-    const caseInput: CaseInput = {
-      caseId,
-      requestDate,
-      requestType: "refund",
-      transactionId,
-      customerMessage,
-      policies: activeOfficialPolicies,
-      transactions: matchingTransactions,
-      registerStatus,
-      registerEntries: matchingEntries,
-      ...(registerStatus === "available"
-        ? { registerSourceId: "REGISTER-MAIN" }
-        : {}),
-    };
-
+    const caseInput = buildCaseInputFromLibrary(parsed.data);
     const outcome = evaluateAndSaveCase(caseInput, runDecision);
     res.status(outcome.status).json(outcome.body);
+  });
+
+  app.post("/api/batches", (req: Request, res: Response) => {
+    const parsed = BatchBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "INVALID_INPUT",
+        details: parsed.error.issues,
+      });
+      return;
+    }
+
+    const fileName = parsed.data.fileName ?? "requests.csv";
+    const parsedCsv = parseRequestsCsv(parsed.data.csv);
+
+    if (parsedCsv.tooLarge) {
+      res.status(413).json({
+        error: "BATCH_TOO_LARGE",
+        maxRows: MAX_BATCH_ROWS,
+        rowCount: parsedCsv.rowCount,
+        errors: parsedCsv.errors,
+      });
+      return;
+    }
+
+    if (parsedCsv.headerInvalid) {
+      res.status(400).json({
+        error: "INVALID_CSV_HEADER",
+        errors: parsedCsv.errors,
+      });
+      return;
+    }
+
+    const batchId = `BAT-${Date.now()}-${randomUUID().slice(0, 6)}`;
+    const now = new Date().toISOString();
+    const results: StoredCase[] = [];
+    const countsByDecision = {
+      approve: 0,
+      reject: 0,
+      request_info: 0,
+      escalate: 0,
+    };
+
+    for (const row of parsedCsv.rows) {
+      const caseInput = buildCaseInputFromLibrary(row);
+      const outcome = evaluateAndSaveCase(caseInput, runDecision, batchId);
+      if (outcome.status === 500) {
+        res.status(500).json(outcome.body);
+        return;
+      }
+      results.push(outcome.body);
+      countsByDecision[outcome.body.result.decision] += 1;
+    }
+
+    const batch: BatchRecord = {
+      id: batchId,
+      createdAt: now,
+      fileName,
+      rowCount: parsedCsv.rowCount,
+      validCount: parsedCsv.rows.length,
+      errorCount: parsedCsv.errors.length,
+      caseIds: results.map((c) => c.id),
+      errors: parsedCsv.errors,
+      countsByDecision,
+    };
+
+    saveBatch(batch);
+    appendAudit({
+      at: now,
+      caseId: batchId,
+      event: "batch_processed",
+      detail: `Processed batch "${fileName}": ${batch.validCount} valid, ${batch.errorCount} error(s).`,
+    });
+
+    res.status(201).json({
+      batch,
+      errors: parsedCsv.errors,
+      results,
+    });
+  });
+
+  app.get("/api/batches", (_req: Request, res: Response) => {
+    res.status(200).json(listBatches());
+  });
+
+  app.get("/api/batches/:id", (req: Request, res: Response) => {
+    const id = String(req.params.id);
+    const batch = getBatch(id);
+    if (!batch) {
+      res.status(404).json({ error: "NOT_FOUND" });
+      return;
+    }
+    const cases = getCasesByIds(batch.caseIds);
+    res.status(200).json({ ...batch, cases });
+  });
+
+  app.get("/api/batches/:id/export.csv", (req: Request, res: Response) => {
+    const id = String(req.params.id);
+    const batch = getBatch(id);
+    if (!batch) {
+      res.status(404).json({ error: "NOT_FOUND" });
+      return;
+    }
+    const cases = getCasesByIds(batch.caseIds);
+    const csv = formatBatchExportCsv(cases);
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="batch-${id}.csv"`,
+    );
+    res.status(200).send(csv);
+  });
+
+  app.get("/api/summary", (req: Request, res: Response) => {
+    const dateParam = req.query.date;
+    let date: string | undefined;
+    if (dateParam !== undefined) {
+      if (typeof dateParam !== "string" || !SUMMARY_DATE_RE.test(dateParam)) {
+        res.status(400).json({
+          error: "INVALID_DATE",
+          details: [{ message: "date must be YYYY-MM-DD" }],
+        });
+        return;
+      }
+      date = dateParam;
+    }
+    res.status(200).json(getDailySummary(date));
   });
 
   app.post("/api/import", (req: Request, res: Response) => {

@@ -32,10 +32,36 @@ export interface StoredCase {
   decisiveFactor: DecisiveFactor;
   simulatedActions: SimulatedAction[];
   status: CaseStatus;
+  batchId?: string | null;
   reviewerNote: string | null;
   overrideDecision: "approve" | "reject" | "escalate" | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface BatchErrorRecord {
+  line: number;
+  message: string;
+}
+
+export interface BatchRecord {
+  id: string;
+  createdAt: string;
+  fileName: string;
+  rowCount: number;
+  validCount: number;
+  errorCount: number;
+  caseIds: string[];
+  errors: BatchErrorRecord[];
+  countsByDecision: Record<Decision, number>;
+}
+
+export interface DailySummary {
+  date: string;
+  total: number;
+  byStatus: Record<CaseStatus, number>;
+  byDecision: Record<Decision, number>;
+  actionNeeded: StoredCase[];
 }
 
 export interface AuditEntry {
@@ -55,6 +81,7 @@ export interface StoreStats {
 interface StoreData {
   cases: StoredCase[];
   audit: AuditEntry[];
+  batches: BatchRecord[];
 }
 
 let activeStorePath = path.resolve(process.cwd(), "data/store.json");
@@ -69,7 +96,7 @@ export function getStorePath(): string {
 }
 
 function emptyStore(): StoreData {
-  return { cases: [], audit: [] };
+  return { cases: [], audit: [], batches: [] };
 }
 
 function ensureStoreFile(): void {
@@ -92,6 +119,7 @@ function readStore(): StoreData {
   return {
     cases: Array.isArray(parsed.cases) ? parsed.cases : [],
     audit: Array.isArray(parsed.audit) ? parsed.audit : [],
+    batches: Array.isArray(parsed.batches) ? parsed.batches : [],
   };
 }
 
@@ -227,5 +255,79 @@ export function stats(): StoreStats {
     total: data.cases.length,
     byStatus,
     byDecision,
+  };
+}
+
+export function saveBatch(batch: BatchRecord): BatchRecord {
+  const data = readStore();
+  data.batches.push(batch);
+  writeStore(data);
+  return batch;
+}
+
+export function listBatches(): BatchRecord[] {
+  const data = readStore();
+  return [...data.batches]
+    .map((item, idx) => ({ item, idx }))
+    .sort((a, b) => {
+      const cmp = b.item.createdAt.localeCompare(a.item.createdAt);
+      return cmp !== 0 ? cmp : b.idx - a.idx;
+    })
+    .map((entry) => entry.item);
+}
+
+export function getBatch(id: string): BatchRecord | undefined {
+  const data = readStore();
+  return data.batches.find((b) => b.id === id);
+}
+
+export function getCasesByIds(ids: readonly string[]): StoredCase[] {
+  const data = readStore();
+  const byId = new Map(data.cases.map((c) => [c.id, c]));
+  const result: StoredCase[] = [];
+  for (const id of ids) {
+    const found = byId.get(id);
+    if (found) {
+      result.push(found);
+    }
+  }
+  return result;
+}
+
+export function getDailySummary(
+  date: string = new Date().toISOString().slice(0, 10),
+): DailySummary {
+  const data = readStore();
+  const byStatus: Record<CaseStatus, number> = {
+    open: 0,
+    approved: 0,
+    rejected: 0,
+    escalated: 0,
+    awaiting_info: 0,
+    overridden: 0,
+  };
+  const byDecision: Record<Decision, number> = {
+    approve: 0,
+    reject: 0,
+    request_info: 0,
+    escalate: 0,
+  };
+
+  const dayCases = data.cases.filter((c) => c.createdAt.slice(0, 10) === date);
+  for (const c of dayCases) {
+    byStatus[c.status] = (byStatus[c.status] ?? 0) + 1;
+    byDecision[c.result.decision] = (byDecision[c.result.decision] ?? 0) + 1;
+  }
+
+  const actionNeeded = dayCases
+    .filter((c) => c.status === "awaiting_info" || c.status === "escalated")
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  return {
+    date,
+    total: dayCases.length,
+    byStatus,
+    byDecision,
+    actionNeeded,
   };
 }
