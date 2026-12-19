@@ -39,5 +39,4 @@ npm test
 1. **Stale server process:** After editing any file in `server/`, press `Ctrl + C` and restart `npm start`. Otherwise old routes in memory return `404` or ignore `?include=demo`.
 2. **Engine isolation:** Never import `claims.ts` or reference `customerMessage` inside `engine.ts` decision rules.
 3. **Express 5 wildcard:** Never use `app.get("*", ...)` — Express 5 requires the regex `/^(?!\/api(?:\/|$)).*/` for the SPA fallback.
-4. **Missing env vars:** `REVIEWER_USERNAME`, `REVIEWER_PASSWORD_HASH`, and `SESSION_SECRET` must all be set before starting the server, or login returns `401` / `500 AUTH_MISCONFIGURED`.
-5. **Ephemeral disk on free hosts:** `data/store.json`, `data/library.json`, `data/inbox/`, and `data/outbox/` reset on free-tier redeploys/restarts.
+4. **Ephemeral disk on free hosts:** `data/store.json`, `data/library.json`, `data/inbox/`, and `data/outbox/` reset on free-tier redeploys/restarts.

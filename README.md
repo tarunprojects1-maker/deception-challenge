@@ -46,30 +46,7 @@ cd deception-challenge
 npm install
 ```
 
-### 2. Generate login credentials (required for reviewer login)
-```bash
-npm run hash-password
-```
-Generate a session secret:
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-### 3. Set environment variables (Windows PowerShell)
-```powershell
-$env:REVIEWER_USERNAME="reviewer"
-$env:REVIEWER_PASSWORD_HASH="<paste-output-from-hash-password>"
-$env:SESSION_SECRET="<paste-64-char-hex-secret>"
-```
-
-*(macOS / Linux:)*
-```bash
-export REVIEWER_USERNAME="reviewer"
-export REVIEWER_PASSWORD_HASH="<paste-output-from-hash-password>"
-export SESSION_SECRET="<paste-64-char-hex-secret>"
-```
-
-### 4. Run the app
+### 2. Run the app (no API keys or login env vars needed)
 - **Development (API on `3001` + Vite client on `5173`):**
   ```bash
   npm run dev
@@ -79,7 +56,7 @@ export SESSION_SECRET="<paste-64-char-hex-secret>"
   npm run build
   npm start
   ```
-Open `http://localhost:3001` (or `http://localhost:5173` in dev mode) and sign in.
+Open `http://localhost:3001` (or `http://localhost:5173` in dev mode) and tap **Get started →**.
 
 ### Available Scripts
 | Script | Command | Purpose |
@@ -159,7 +136,6 @@ The engine stops at the first decisive check and records every step (`pass`, `fa
 | --- | --- | --- |
 | Delete button or Automation returns `404` / `Unexpected token '<'` | Old `npm start` process still running in memory | Press `Ctrl + C` in the server terminal and run `npm start` again. |
 | `Show demo data` shows same count checked and unchecked | Running an older backend without `?include=demo` filtering | Restart `npm start` and hard-refresh (`Ctrl + Shift + R`). |
-| Login returns `401` or `500 AUTH_MISCONFIGURED` | Missing or plaintext `REVIEWER_PASSWORD_HASH` / `SESSION_SECRET` | Generate hash with `npm run hash-password` and set all 3 env vars before starting. |
 | Batch upload returns `MISSING_DETAIL` for known `TX-*` IDs | `samples/requests.csv` uploaded before Data library CSVs | Upload `policies.csv`, `transactions.csv`, and `register.csv` on **Data library** first. |
 | CSS/UI changes do not appear in browser | Cached bundle in browser | Run `npm run build` and press `Ctrl + Shift + R`. |
 
@@ -174,11 +150,9 @@ The repository includes [`render.yaml`](render.yaml) for single-port production 
 3. Render detects `render.yaml`:
    - **Build command:** `npm install && npm run build`
    - **Start command:** `npm start`
-4. Set the **3 secret environment variables** (`sync: false` keeps them out of Git):
-   - `REVIEWER_USERNAME` — e.g. `reviewer`
-   - `REVIEWER_PASSWORD_HASH` — output of `npm run hash-password`
-   - `SESSION_SECRET` — output of `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
-5. Click **Deploy** and verify `GET /api/health` returns `{"status":"ok"}`.
+   - **Health check path:** `/api/health`
+   - **Environment variables:** none required (open-access mode for instant judge evaluation).
+4. Click **Deploy** and verify `GET /api/health` returns `{"status":"ok"}`.
 
 > **Free-tier persistence note:** Render's free tier stores `data/` (`store.json`, `library.json`, `inbox/`, `outbox/`) on an ephemeral disk, so saved data resets on every redeploy or restart. Attach a paid persistent disk or migrate to a hosted database for real production use.
 
