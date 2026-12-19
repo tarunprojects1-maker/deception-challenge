@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import type { Decision, ReasonCode } from "../types";
 
 interface DecisionBadgeProps {
@@ -45,6 +45,7 @@ export function DecisionBadge({
   compact = false,
 }: DecisionBadgeProps) {
   const style = DECISION_STYLES[decision];
+  const prefersReducedMotion = useReducedMotion();
 
   return (
     <div
@@ -64,9 +65,17 @@ export function DecisionBadge({
       <div className="flex flex-col items-start gap-3">
         <motion.div
           key={`${caseId}-${decision}-${reasonCode}`}
-          initial={{ scale: 0.85, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 320, damping: 22 }}
+          initial={prefersReducedMotion ? false : { scale: 0.92, opacity: 0.7 }}
+          animate={
+            prefersReducedMotion
+              ? { scale: 1, opacity: 1 }
+              : { scale: [0.92, 1.06, 1], opacity: 1 }
+          }
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { duration: 0.45, times: [0, 0.55, 1], ease: "easeOut" }
+          }
           className={`inline-flex items-center gap-3 rounded-2xl border font-bold tracking-tight ${
             compact ? "px-4 py-2 text-xl" : "px-5 py-3 text-2xl"
           } ${style.badge}`}

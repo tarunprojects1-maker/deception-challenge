@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { fetchCases, fetchDailySummary, fetchStats } from "../api";
 import { CountUp } from "../components/CountUp";
 import { DecisionChip, StatusChip } from "../components/StatusChips";
@@ -25,6 +25,7 @@ const DECISION_BAR_META: Array<{
 
 export function DashboardPage() {
   const { dataVersion, pushToast } = useAppContext();
+  const prefersReducedMotion = useReducedMotion();
   const [statsData, setStatsData] = useState<StoreStats | null>(null);
   const [recentCases, setRecentCases] = useState<StoredCase[]>([]);
   const [summaryDate, setSummaryDate] = useState(() =>
@@ -107,7 +108,12 @@ export function DashboardPage() {
   const totalDecisions = statsData?.total || 0;
 
   return (
-    <div className="space-y-6">
+    <div className="relative space-y-6">
+      <div
+        className="dd-animated-bg pointer-events-none fixed inset-0 -z-0"
+        aria-hidden="true"
+      />
+      <div className="relative z-10 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -131,9 +137,13 @@ export function DashboardPage() {
         {kpis.map((kpi, idx) => (
           <motion.div
             key={kpi.label}
-            initial={{ opacity: 0, y: 12 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, delay: idx * 0.04 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.28, delay: idx * 0.06 }
+            }
             className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
           >
             <div className={`h-1 w-full bg-gradient-to-r ${kpi.accent}`} />
@@ -293,9 +303,13 @@ export function DashboardPage() {
             {recentCases.map((item, idx) => (
               <motion.div
                 key={item.id}
-                initial={{ opacity: 0, y: 12 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.22, delay: idx * 0.04 }}
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : { duration: 0.25, delay: Math.min(idx * 0.06, 0.42) }
+                }
               >
                 <Link
                   to={`/cases/${encodeURIComponent(item.id)}`}
@@ -325,6 +339,7 @@ export function DashboardPage() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

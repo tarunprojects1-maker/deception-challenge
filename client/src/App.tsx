@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+} from "framer-motion";
 import { Layout } from "./components/Layout";
 import { AppProvider, useAppContext } from "./context/AppContext";
 import { AuditLogPage } from "./pages/AuditLogPage";
@@ -14,12 +19,13 @@ import { PairedLabPage } from "./pages/PairedLabPage";
 import { QueuePage } from "./pages/QueuePage";
 
 function PageTransition({ children }: { children: ReactNode }) {
+  const prefersReducedMotion = useReducedMotion();
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.2 }}
+      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+      transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.2 }}
     >
       {children}
     </motion.div>

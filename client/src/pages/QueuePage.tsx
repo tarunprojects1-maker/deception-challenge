@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { fetchCases } from "../api";
 import { DecisionChip, StatusChip } from "../components/StatusChips";
 import { useAppContext } from "../context/AppContext";
@@ -8,6 +8,7 @@ import type { StoredCase } from "../types";
 
 export function QueuePage() {
   const { dataVersion, pushToast } = useAppContext();
+  const prefersReducedMotion = useReducedMotion();
   const [items, setItems] = useState<StoredCase[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -68,9 +69,13 @@ export function QueuePage() {
           {items.map((item, idx) => (
             <motion.div
               key={item.id}
-              initial={{ opacity: 0, y: 10 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, delay: idx * 0.04 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.25, delay: Math.min(idx * 0.06, 0.42) }
+              }
               className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="min-w-0 flex-1 space-y-2">

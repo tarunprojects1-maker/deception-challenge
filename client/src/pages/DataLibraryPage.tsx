@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { fetchLibrary, importCsvs } from "../api";
+import { MotionButton } from "../components/MotionButton";
 import { useAppContext } from "../context/AppContext";
 import type {
   CsvRowError,
@@ -21,6 +22,7 @@ function readFileAsText(file: File): Promise<string> {
 
 export function DataLibraryPage() {
   const { dataVersion, bumpDataVersion, pushToast } = useAppContext();
+  const prefersReducedMotion = useReducedMotion();
   const [library, setLibrary] = useState<LibraryResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -208,14 +210,14 @@ export function DataLibraryPage() {
             All-or-nothing validation: if any file contains an error, nothing is
             saved.
           </div>
-          <button
+          <MotionButton
             type="button"
             onClick={handleUpload}
             disabled={uploading}
             className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
           >
             {uploading ? "Validating & importing..." : "Upload and import CSV"}
-          </button>
+          </MotionButton>
         </div>
 
         {lastCounts && (
@@ -281,9 +283,16 @@ export function DataLibraryPage() {
             count: library?.counts.transactions ?? 0,
           },
           { label: "Register entries loaded", count: library?.counts.register ?? 0 },
-        ].map((card) => (
-          <div
+        ].map((card, idx) => (
+          <motion.div
             key={card.label}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.24, delay: idx * 0.06 }
+            }
             className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -292,7 +301,7 @@ export function DataLibraryPage() {
             <div className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
               {loading ? "..." : card.count}
             </div>
-          </div>
+          </motion.div>
         ))}
       </div>
 

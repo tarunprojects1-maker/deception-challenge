@@ -13,3 +13,32 @@ body,
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
+
+@keyframes dd-gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.dd-animated-bg {
+  background: linear-gradient(
+    120deg,
+    rgba(99, 102, 241, 0.08),
+    rgba(139, 92, 246, 0.07),
+    rgba(56, 189, 248, 0.07),
+    rgba(99, 102, 241, 0.08)
+  );
+  background-size: 300% 300%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dd-animated-bg {
+    animation: dd-gradient-shift 16s ease-in-out infinite;
+  }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ApiError,
   downloadBatchExportCsv,
@@ -8,6 +8,7 @@ import {
   fetchBatches,
   uploadBatch,
 } from "../api";
+import { MotionButton } from "../components/MotionButton";
 import { DecisionChip, StatusChip } from "../components/StatusChips";
 import { useAppContext } from "../context/AppContext";
 import type {
@@ -31,6 +32,7 @@ function readFileAsText(file: File): Promise<string> {
 
 export function BatchCheckingPage() {
   const { dataVersion, bumpDataVersion, pushToast } = useAppContext();
+  const prefersReducedMotion = useReducedMotion();
 
   const [selectedFile, setSelectedFile] = useState<{
     name: string;
@@ -193,14 +195,14 @@ export function BatchCheckingPage() {
             onChange={handleFileChange}
             className="block flex-1 text-xs text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-indigo-700 dark:text-slate-300"
           />
-          <button
+          <MotionButton
             type="button"
             onClick={handleRunBatch}
             disabled={uploading || !selectedFile}
             className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
           >
             {uploading ? "Processing batch..." : "Run batch"}
-          </button>
+          </MotionButton>
         </div>
 
         {selectedFile && (
@@ -236,13 +238,13 @@ export function BatchCheckingPage() {
               </p>
             </div>
 
-            <button
+            <MotionButton
               type="button"
               onClick={handleDownloadCsv}
               className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-200"
             >
               Download results CSV
-            </button>
+            </MotionButton>
           </div>
 
           {/* 7 Summary cards */}
@@ -267,9 +269,16 @@ export function BatchCheckingPage() {
                 label: "Escalated",
                 value: activeBatch.countsByDecision.escalate,
               },
-            ].map((card) => (
-              <div
+            ].map((card, idx) => (
+              <motion.div
                 key={card.label}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : { duration: 0.24, delay: idx * 0.06 }
+                }
                 className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -278,7 +287,7 @@ export function BatchCheckingPage() {
                 <div className="mt-1.5 text-xl font-bold text-slate-900 dark:text-white">
                   {card.value}
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
 

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { fetchAudit } from "../api";
 import { useAppContext } from "../context/AppContext";
 import type { AuditEntry } from "../types";
 
 export function AuditLogPage() {
   const { dataVersion, pushToast } = useAppContext();
+  const prefersReducedMotion = useReducedMotion();
   const [entries, setEntries] = useState<AuditEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [caseFilter, setCaseFilter] = useState("");
@@ -118,9 +119,13 @@ export function AuditLogPage() {
                 {filtered.map((entry, idx) => (
                   <motion.tr
                     key={entry.id}
-                    initial={{ opacity: 0, y: 6 }}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.18, delay: Math.min(idx * 0.02, 0.25) }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.2, delay: Math.min(idx * 0.04, 0.36) }
+                    }
                   >
                     <td className="whitespace-nowrap px-5 py-3 font-mono text-[11px] text-slate-500 dark:text-slate-400">
                       {new Date(entry.at).toLocaleString()}

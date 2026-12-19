@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useAppContext, type ToastTone } from "../context/AppContext";
 
 const TONE_CLASSES: Record<ToastTone, string> = {
@@ -11,6 +11,7 @@ const TONE_CLASSES: Record<ToastTone, string> = {
 
 export function ToastHost() {
   const { toasts, dismissToast } = useAppContext();
+  const prefersReducedMotion = useReducedMotion();
 
   return (
     <div
@@ -21,10 +22,23 @@ export function ToastHost() {
         {toasts.map((toast) => (
           <motion.div
             key={toast.id}
-            initial={{ opacity: 0, y: 16, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.96 }}
-            transition={{ duration: 0.2 }}
+            layout={!prefersReducedMotion}
+            initial={
+              prefersReducedMotion
+                ? false
+                : { opacity: 0, x: 56, scale: 0.98 }
+            }
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, x: 40, scale: 0.97 }
+            }
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { type: "spring", stiffness: 380, damping: 30 }
+            }
             className={`pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-medium shadow-lg ${TONE_CLASSES[toast.tone]}`}
           >
             <span>{toast.message}</span>

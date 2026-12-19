@@ -6,7 +6,7 @@ interface CountUpProps {
   duration?: number;
 }
 
-export function CountUp({ value, duration = 0.6 }: CountUpProps) {
+export function CountUp({ value, duration = 0.8 }: CountUpProps) {
   const prefersReducedMotion = useReducedMotion();
   const [displayValue, setDisplayValue] = useState(
     prefersReducedMotion ? value : 0,
@@ -18,15 +18,14 @@ export function CountUp({ value, duration = 0.6 }: CountUpProps) {
       return;
     }
 
-    const controls = animate(displayValue, value, {
+    const controls = animate(0, value, {
       duration,
       ease: "easeOut",
       onUpdate: (latest) => setDisplayValue(Math.round(latest)),
     });
 
     return () => controls.stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, duration, prefersReducedMotion]);
 
-  return <span>{displayValue}</span>;
+  return <span>{prefersReducedMotion ? value : displayValue}</span>;
 }

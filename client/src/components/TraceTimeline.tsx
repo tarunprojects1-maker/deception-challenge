@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import type { TraceResult, TraceStep } from "../types";
 
 interface TraceTimelineProps {
@@ -29,6 +29,8 @@ const STEP_STYLES: Record<TraceResult, { dot: string; badge: string }> = {
 };
 
 export function TraceTimeline({ trace }: TraceTimelineProps) {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <h3 className="mb-4 text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -41,9 +43,13 @@ export function TraceTimeline({ trace }: TraceTimelineProps) {
           return (
             <motion.li
               key={`${item.step}-${item.check}`}
-              initial={{ opacity: 0, x: -10 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.25, delay: idx * 0.08 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.24, delay: idx * 0.28, ease: "easeOut" }
+              }
               className="relative"
             >
               <span

@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { ApiError, fetchCase, reviewCase } from "../api";
 import { DecisionBadge } from "../components/DecisionBadge";
 import { EvidenceCards } from "../components/EvidenceCards";
+import { MotionButton } from "../components/MotionButton";
 import {
   DecisionChip,
   FactCheckChip,
@@ -15,6 +17,7 @@ import type { StoredCase } from "../types";
 export function CaseReviewPage() {
   const { id } = useParams<{ id: string }>();
   const { dataVersion, bumpDataVersion, pushToast } = useAppContext();
+  const prefersReducedMotion = useReducedMotion();
 
   const [item, setItem] = useState<StoredCase | null>(null);
   const [loading, setLoading] = useState(true);
@@ -144,7 +147,12 @@ export function CaseReviewPage() {
       </div>
 
       {/* Decision badge + Decisive factor */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <motion.div
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
+        className="grid grid-cols-1 gap-5 lg:grid-cols-12"
+      >
         <div className="lg:col-span-5">
           <DecisionBadge
             caseId={item.id}
@@ -179,7 +187,7 @@ export function CaseReviewPage() {
             </div>
           )}
         </div>
-      </div>
+      </motion.div>
 
       {/* Claims table */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -438,13 +446,13 @@ export function CaseReviewPage() {
                 </p>
               )}
 
-              <button
+              <MotionButton
                 type="submit"
                 disabled={submitting}
                 className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
               >
                 {submitting ? "Saving override..." : "Submit override"}
-              </button>
+              </MotionButton>
             </form>
           </section>
         </div>

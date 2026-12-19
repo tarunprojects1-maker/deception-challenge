@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { runDecision } from "../api";
 import { DecisionBadge } from "../components/DecisionBadge";
+import { MotionButton } from "../components/MotionButton";
 import { useAppContext } from "../context/AppContext";
 import { DEMO_CASE, type CaseInput, type EngineResult } from "../types";
 
@@ -110,6 +111,7 @@ const PRESETS: PairedPreset[] = [
 
 export function PairedLabPage() {
   const { pushToast } = useAppContext();
+  const prefersReducedMotion = useReducedMotion();
   const [selectedId, setSelectedId] = useState(PRESETS[0].id);
   const [leftResult, setLeftResult] = useState<EngineResult | null>(null);
   const [rightResult, setRightResult] = useState<EngineResult | null>(null);
@@ -155,7 +157,7 @@ export function PairedLabPage() {
       {/* Preset selector */}
       <div className="flex flex-wrap gap-2">
         {PRESETS.map((p) => (
-          <button
+          <MotionButton
             key={p.id}
             type="button"
             onClick={() => setSelectedId(p.id)}
@@ -166,16 +168,16 @@ export function PairedLabPage() {
             }`}
           >
             {p.label}
-          </button>
+          </MotionButton>
         ))}
       </div>
 
       {/* Altered fact banner */}
       <motion.div
         key={preset.id}
-        initial={{ opacity: 0, y: 8 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
+        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
         className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-violet-50 p-4 dark:border-indigo-900 dark:from-indigo-950/50 dark:to-violet-950/40"
       >
         <div className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
@@ -209,9 +211,13 @@ export function PairedLabPage() {
         ].map((side) => (
           <motion.div
             key={`${preset.id}-${side.key}`}
-            initial={{ opacity: 0, y: 12 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, delay: side.highlight ? 0.1 : 0 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.28, delay: side.highlight ? 0.06 : 0 }
+            }
             className={`space-y-4 rounded-2xl border p-5 shadow-sm ${
               side.highlight
                 ? "border-indigo-300 bg-white ring-1 ring-indigo-200/70 dark:border-indigo-700 dark:bg-slate-900 dark:ring-indigo-800/50"
