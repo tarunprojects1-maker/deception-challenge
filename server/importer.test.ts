@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   clearLibrary,
@@ -11,6 +10,7 @@ import {
 } from "./importer";
 import { createApp } from "./index";
 import { setStorePath } from "./store";
+import { loginAgent } from "./test-auth";
 
 const SAMPLES_DIR = path.resolve(process.cwd(), "samples");
 
@@ -95,6 +95,7 @@ describe("CSV importer and data library", () => {
 
   it("POST /api/import refuses to save when any file has errors and supports valid imports", async () => {
     const app = createApp();
+    const agent = await loginAgent(app);
 
     const policiesCsv = fs.readFileSync(
       path.join(SAMPLES_DIR, "policies.csv"),
@@ -109,7 +110,7 @@ describe("CSV importer and data library", () => {
       "utf8",
     );
 
-    const badImport = await request(app).post("/api/import").send({
+    const badImport = await agent.post("/api/import").send({
       policies: policiesCsv,
       register: "id,transactionId,extensionDays,status\nREG-BAD,TX-1,-1,verified\n",
     });
@@ -119,7 +120,7 @@ describe("CSV importer and data library", () => {
     expect(badImport.body.errors[0].line).toBe(2);
     expect(getLibrary().policies).toEqual([]);
 
-    const goodImport = await request(app).post("/api/import").send({
+    const goodImport = await agent.post("/api/import").send({
       policies: policiesCsv,
       transactions: transactionsCsv,
       register: registerCsv,
@@ -135,7 +136,7 @@ describe("CSV importer and data library", () => {
       expect.stringMatching(/\.tmp$/),
     );
 
-    const libRes = await request(app).get("/api/library");
+    const libRes = await agent.get("/api/library");
     expect(libRes.status).toBe(200);
     expect(libRes.body.counts).toEqual({
       policies: 5,
@@ -149,8 +150,9 @@ describe("CSV importer and data library", () => {
 
   it("POST /api/cases/from-library decides from library and returns MISSING_DETAIL for unknown tx", async () => {
     const app = createApp();
+    const agent = await loginAgent(app);
 
-    await request(app).post("/api/import").send({
+    await agent.post("/api/import").send({
       policies: fs.readFileSync(path.join(SAMPLES_DIR, "policies.csv"), "utf8"),
       transactions: fs.readFileSync(
         path.join(SAMPLES_DIR, "transactions.csv"),
@@ -160,7 +162,7 @@ describe("CSV importer and data library", () => {
     });
 
     // TX-1001 on day 21 with REG-7 -> approve
-    const approveRes = await request(app)
+    const approveRes = await agent
       .post("/api/cases/from-library")
       .send({
         caseId: "LIB-001",
@@ -179,7 +181,7 @@ describe("CSV importer and data library", () => {
     ]);
 
     // TX-1004 with conflicting register entries -> escalate
-    const escalateRes = await request(app)
+    const escalateRes = await agent
       .post("/api/cases/from-library")
       .send({
         caseId: "LIB-002",
@@ -193,7 +195,7 @@ describe("CSV importer and data library", () => {
     expect(escalateRes.body.result.reasonCode).toBe("RECORD_CONFLICT");
 
     // TX-9999 missing from library -> request_info / MISSING_DETAIL
-    const missingRes = await request(app)
+    const missingRes = await agent
       .post("/api/cases/from-library")
       .send({
         caseId: "LIB-003",
@@ -207,9 +209,9 @@ describe("CSV importer and data library", () => {
     expect(missingRes.body.result.reasonCode).toBe("MISSING_DETAIL");
 
     // Saved to store + audited
-    const casesRes = await request(app).get("/api/cases");
+    const casesRes = await agent.get("/api/cases");
     expect(casesRes.body).toHaveLength(3);
-    const auditRes = await request(app).get("/api/audit");
+    const auditRes = await agent.get("/api/audit");
     expect(auditRes.body).toHaveLength(3);
   });
 });

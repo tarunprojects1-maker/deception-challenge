@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DEMO_CASE } from "../shared/types";
 import { createApp } from "./index";
 import { SEED_CASES } from "./seed";
 import { setStorePath } from "./store";
+import { loginAgent } from "./test-auth";
 
 describe("platform cases API", () => {
   let tmpDir: string;
@@ -24,7 +24,8 @@ describe("platform cases API", () => {
 
   it("POST /api/seed creates 12 cases with at least one of each decision and audit entries", async () => {
     const app = createApp();
-    const res = await request(app).post("/api/seed");
+    const agent = await loginAgent(app);
+    const res = await agent.post("/api/seed");
 
     expect(res.status).toBe(200);
     expect(SEED_CASES).toHaveLength(12);
@@ -39,11 +40,11 @@ describe("platform cases API", () => {
     expect(decisions.has("request_info")).toBe(true);
     expect(decisions.has("escalate")).toBe(true);
 
-    const auditRes = await request(app).get("/api/audit");
+    const auditRes = await agent.get("/api/audit");
     expect(auditRes.status).toBe(200);
     expect(auditRes.body).toHaveLength(12);
 
-    const statsRes = await request(app).get("/api/stats");
+    const statsRes = await agent.get("/api/stats");
     expect(statsRes.status).toBe(200);
     expect(statsRes.body.total).toBe(12);
     expect(statsRes.body.byDecision.approve).toBeGreaterThanOrEqual(1);
@@ -54,7 +55,8 @@ describe("platform cases API", () => {
 
   it("POST /api/cases saves analyzed case, GET lists/filters, GET /:id handles 404", async () => {
     const app = createApp();
-    const createRes = await request(app).post("/api/cases").send(DEMO_CASE);
+    const agent = await loginAgent(app);
+    const createRes = await agent.post("/api/cases").send(DEMO_CASE);
 
     expect(createRes.status).toBe(201);
     expect(createRes.body.id).toBe("DD-001");
@@ -68,35 +70,36 @@ describe("platform cases API", () => {
     ]);
     expect(createRes.body.simulatedActions[0].simulated).toBe(true);
 
-    const listRes = await request(app).get("/api/cases?status=rejected");
+    const listRes = await agent.get("/api/cases?status=rejected");
     expect(listRes.status).toBe(200);
     expect(listRes.body).toHaveLength(1);
 
-    const emptyFilter = await request(app).get("/api/cases?status=approved");
+    const emptyFilter = await agent.get("/api/cases?status=approved");
     expect(emptyFilter.status).toBe(200);
     expect(emptyFilter.body).toEqual([]);
 
-    const badFilter = await request(app).get("/api/cases?status=unknown");
+    const badFilter = await agent.get("/api/cases?status=unknown");
     expect(badFilter.status).toBe(400);
 
-    const getOne = await request(app).get("/api/cases/DD-001");
+    const getOne = await agent.get("/api/cases/DD-001");
     expect(getOne.status).toBe(200);
     expect(getOne.body.id).toBe("DD-001");
 
-    const missing = await request(app).get("/api/cases/NO-SUCH-ID");
+    const missing = await agent.get("/api/cases/NO-SUCH-ID");
     expect(missing.status).toBe(404);
   });
 
   it("POST /api/cases/:id/review keeps engine result, records audit entry, rejects empty note", async () => {
     const app = createApp();
-    await request(app).post("/api/cases").send(DEMO_CASE);
+    const agent = await loginAgent(app);
+    await agent.post("/api/cases").send(DEMO_CASE);
 
-    const emptyNoteRes = await request(app)
+    const emptyNoteRes = await agent
       .post("/api/cases/DD-001/review")
       .send({ decision: "approve", note: "   " });
     expect(emptyNoteRes.status).toBe(400);
 
-    const reviewRes = await request(app)
+    const reviewRes = await agent
       .post("/api/cases/DD-001/review")
       .send({
         decision: "approve",
@@ -112,7 +115,7 @@ describe("platform cases API", () => {
     expect(reviewRes.body.result.decision).toBe("reject");
     expect(reviewRes.body.result.reasonCode).toBe("WINDOW_EXPIRED");
 
-    const auditRes = await request(app).get("/api/audit");
+    const auditRes = await agent.get("/api/audit");
     expect(auditRes.status).toBe(200);
     expect(auditRes.body[0].event).toBe("case_overridden");
     expect(auditRes.body[0].caseId).toBe("DD-001");

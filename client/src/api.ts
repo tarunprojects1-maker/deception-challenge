@@ -13,7 +13,7 @@ import type {
   StoreStats,
 } from "./types";
 
-const API_BASE = "http://localhost:3001";
+const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 
 export class ApiError extends Error {
   status: number;
@@ -39,6 +39,7 @@ function formatIssue(issue: ApiIssue | string): string {
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(init?.headers ?? {}),
@@ -132,6 +133,7 @@ export async function importCsvs(payload: {
 }): Promise<{ ok: boolean; status: number; data: ImportResponse }> {
   const response = await fetch(`${API_BASE}/api/import`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
@@ -145,5 +147,31 @@ export function createCaseFromLibrary(
   return requestJson<StoredCase>("/api/cases/from-library", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+export function checkSession(): Promise<{
+  authenticated: boolean;
+  username: string;
+}> {
+  return requestJson<{ authenticated: boolean; username: string }>("/api/me");
+}
+
+export function loginRequest(
+  username: string,
+  password: string,
+): Promise<{ authenticated: boolean; username: string }> {
+  return requestJson<{ authenticated: boolean; username: string }>(
+    "/api/login",
+    {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    },
+  );
+}
+
+export function logoutRequest(): Promise<{ authenticated: boolean }> {
+  return requestJson<{ authenticated: boolean }>("/api/logout", {
+    method: "POST",
   });
 }

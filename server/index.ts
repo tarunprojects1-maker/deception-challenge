@@ -5,8 +5,9 @@ import express, {
   type Response,
 } from "express";
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { z } from "zod";
 import {
   CaseInputSchema,
@@ -18,6 +19,15 @@ import {
   buildFactChecks,
   buildSimulatedActions,
 } from "./analysis";
+import {
+  clearSessionCookie,
+  createSession,
+  destroySessionFromCookieHeader,
+  requireAuth,
+  setSessionCookie,
+  verifyCredentials,
+  type AuthRequest,
+} from "./auth";
 import { extractClaims } from "./claims";
 import { decide } from "./engine";
 import {
@@ -41,6 +51,11 @@ import {
   type StoredCase,
 } from "./store";
 import { validateResult } from "./validate";
+
+const LoginBodySchema = z.object({
+  username: z.string().min(1),
+  password: z.string().min(1),
+});
 
 const ReviewBodySchema = z.object({
   decision: z.enum(["approve", "reject", "escalate"]),
@@ -123,11 +138,61 @@ export function createApp(options: AppOptions = {}) {
   const runDecision = options.decideFn ?? decide;
   const app = express();
 
-  app.use(cors());
+  app.use(
+    cors({
+      origin: process.env.NODE_ENV === "production" ? false : true,
+      credentials: true,
+    }),
+  );
   app.use(express.json());
 
+  // Public endpoints
   app.get("/api/health", (_req: Request, res: Response) => {
     res.status(200).json({ status: "ok" });
+  });
+
+  app.post("/api/login", (req: Request, res: Response) => {
+    const parsed = LoginBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(401).json({ error: "INVALID_CREDENTIALS" });
+      return;
+    }
+
+    const { username, password } = parsed.data;
+    if (!verifyCredentials(username, password)) {
+      res.status(401).json({ error: "INVALID_CREDENTIALS" });
+      return;
+    }
+
+    try {
+      const { cookieValue } = createSession(username);
+      setSessionCookie(res, cookieValue);
+      res.status(200).json({ authenticated: true, username });
+    } catch (err) {
+      res.status(500).json({
+        error: "AUTH_MISCONFIGURED",
+        details: [
+          {
+            message:
+              err instanceof Error ? err.message : "Failed to create session",
+          },
+        ],
+      });
+    }
+  });
+
+  // Require valid session for every other /api route
+  app.use("/api", requireAuth);
+
+  app.get("/api/me", (req: Request, res: Response) => {
+    const session = (req as AuthRequest).session!;
+    res.status(200).json({ authenticated: true, username: session.username });
+  });
+
+  app.post("/api/logout", (req: Request, res: Response) => {
+    destroySessionFromCookieHeader(req.headers.cookie);
+    clearSessionCookie(res);
+    res.status(200).json({ authenticated: false });
   });
 
   app.post("/api/claims", (req: Request, res: Response) => {
@@ -403,6 +468,17 @@ export function createApp(options: AppOptions = {}) {
   };
 
   app.use(handleJsonSyntaxError);
+
+  if (process.env.NODE_ENV === "production") {
+    const clientDistDir = resolve(process.cwd(), "client/dist");
+    const indexHtmlPath = join(clientDistDir, "index.html");
+    if (fs.existsSync(clientDistDir)) {
+      app.use(express.static(clientDistDir));
+      app.get(/^(?!\/api(?:\/|$)).*/, (_req: Request, res: Response) => {
+        res.sendFile(indexHtmlPath);
+      });
+    }
+  }
 
   return app;
 }

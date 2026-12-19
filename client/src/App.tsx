@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Layout } from "./components/Layout";
-import { AppProvider } from "./context/AppContext";
+import { AppProvider, useAppContext } from "./context/AppContext";
 import { AuditLogPage } from "./pages/AuditLogPage";
 import { CaseReviewPage } from "./pages/CaseReviewPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DataLibraryPage } from "./pages/DataLibraryPage";
+import { LoginPage } from "./pages/LoginPage";
 import { NewCasePage } from "./pages/NewCasePage";
 import { PairedLabPage } from "./pages/PairedLabPage";
 import { QueuePage } from "./pages/QueuePage";
@@ -91,14 +92,36 @@ function AnimatedRoutes() {
   );
 }
 
+function AppShell() {
+  const { authState, darkMode } = useAppContext();
+
+  if (authState === "checking") {
+    return (
+      <div className={darkMode ? "dark" : ""}>
+        <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400">
+          Checking session...
+        </div>
+      </div>
+    );
+  }
+
+  if (authState === "unauthenticated") {
+    return <LoginPage />;
+  }
+
+  return (
+    <Layout>
+      <AnimatedRoutes />
+    </Layout>
+  );
+}
+
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AppProvider>
         <BrowserRouter>
-          <Layout>
-            <AnimatedRoutes />
-          </Layout>
+          <AppShell />
         </BrowserRouter>
       </AppProvider>
     </MotionConfig>

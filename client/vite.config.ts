@@ -8,12 +8,15 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
+    proxy: {
+      "/api": "http://localhost:3001",
+    },
     fs: {
       allow: [resolve(import.meta.dirname, "..")],
     },
   },
   build: {
-    outDir: resolve(import.meta.dirname, "../dist/client"),
+    outDir: resolve(import.meta.dirname, "dist"),
     emptyOutDir: true,
   },
 });

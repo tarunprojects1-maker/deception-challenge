@@ -101,3 +101,17 @@ Additional edge coverage in `server/edge.test.ts` verifies invalid calendar date
 - **Keyword-based claim extraction**: `server/claims.ts` uses simple regex and keyword lists, so unusual phrasing may be missed or benign sentences containing trigger words may be flagged (without affecting decisions).
 - **Simulated actions only**: Refund payouts, rejection notices, verification requests, and human escalations are logged in client memory as simulated events with timestamps.
 - **In-memory UI state**: Light/dark mode and the simulated action log live only in React state (no `localStorage` or `sessionStorage`).
+
+## Deploy
+
+The repository includes [render.yaml](render.yaml) for single-port production hosting on Render (serving both the built frontend from `client/dist` and the Express API).
+
+1. Create a **Render** account (free tier works for demos).
+2. Connect this **GitHub repository** as a new Web Service (or Blueprint using `render.yaml`).
+3. Set the three secret environment variables in the Render dashboard (`sync: false` keeps secrets out of Git):
+   - `REVIEWER_USERNAME` — reviewer sign-in username
+   - `REVIEWER_PASSWORD_HASH` — scrypt hash generated locally with `npm run hash-password`
+   - `SESSION_SECRET` — random secret used to sign HMAC session cookies (for example, output of `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
+4. Deploy. Render runs `npm install && npm run build`, then `npm start` (listening on `process.env.PORT`).
+
+> **Free-tier persistence note:** Render's free tier stores `data/` (`store.json` and `library.json`) on an ephemeral disk, so saved cases, audit logs, and imported CSV records are lost on every redeploy or restart. For real production use, attach a paid persistent disk or migrate persistence to a hosted database.

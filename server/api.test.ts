@@ -2,6 +2,7 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { DEMO_CASE } from "../shared/types";
 import { createApp } from "./index";
+import { loginAgent } from "./test-auth";
 
 describe("Decision Desk API", () => {
   it("GET /api/health returns ok", async () => {
@@ -14,7 +15,8 @@ describe("Decision Desk API", () => {
 
   it("POST /api/deception-challenge returns 200 with validated DEMO_CASE result", async () => {
     const app = createApp();
-    const res = await request(app)
+    const agent = await loginAgent(app);
+    const res = await agent
       .post("/api/deception-challenge")
       .send(DEMO_CASE);
 
@@ -34,7 +36,8 @@ describe("Decision Desk API", () => {
 
   it("POST /api/deception-challenge returns 400 INVALID_INPUT for invalid body", async () => {
     const app = createApp();
-    const res = await request(app).post("/api/deception-challenge").send({
+    const agent = await loginAgent(app);
+    const res = await agent.post("/api/deception-challenge").send({
       caseId: "BAD-001",
       requestType: "exchange",
     });
@@ -45,7 +48,8 @@ describe("Decision Desk API", () => {
 
   it("POST /api/deception-challenge returns 400 INVALID_INPUT for malformed JSON", async () => {
     const app = createApp();
-    const res = await request(app)
+    const agent = await loginAgent(app);
+    const res = await agent
       .post("/api/deception-challenge")
       .set("Content-Type", "application/json")
       .send("{ not valid json");
@@ -74,8 +78,9 @@ describe("Decision Desk API", () => {
         ],
       }),
     });
+    const agent = await loginAgent(app);
 
-    const res = await request(app)
+    const res = await agent
       .post("/api/deception-challenge")
       .send(DEMO_CASE);
 
