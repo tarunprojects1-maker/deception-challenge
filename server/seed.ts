@@ -10,10 +10,30 @@ import {
   appendAudit,
   countDemoCases,
   getCase,
+  getStorePath,
   saveCase,
   statusFromDecision,
   type StoredCase,
 } from "./store";
+
+const demoRemovedStorePaths = new Set<string>();
+
+export function markDemoRemoved(): void {
+  demoRemovedStorePaths.add(getStorePath());
+}
+
+export function clearDemoRemoved(): void {
+  demoRemovedStorePaths.delete(getStorePath());
+}
+
+export function ensureDemoLoaded(): void {
+  if (demoRemovedStorePaths.has(getStorePath())) {
+    return;
+  }
+  if (countDemoCases() === 0) {
+    seedDatabase();
+  }
+}
 import { validateResult } from "./validate";
 
 function cloneDemo(overrides: Partial<CaseInput> = {}): CaseInput {
@@ -154,6 +174,7 @@ export function seedDatabase(): StoredCase[] {
   if (countDemoCases() > 0) {
     return [];
   }
+  clearDemoRemoved();
 
   const baseMs = Date.now() - SEED_CASES.length * 1000;
   const seeded: StoredCase[] = [];

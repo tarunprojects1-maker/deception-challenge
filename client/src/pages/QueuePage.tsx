@@ -67,7 +67,7 @@ export function QueuePage() {
             onChange={toggleIncludeDemo}
             className="rounded border-slate-400"
           />
-          <span>Include demo data</span>
+          <span>Show demo data</span>
         </label>
       </div>
 

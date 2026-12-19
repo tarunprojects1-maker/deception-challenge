@@ -12,6 +12,7 @@ import {
 } from "../components/StatusChips";
 import { TraceTimeline } from "../components/TraceTimeline";
 import { useAppContext } from "../context/AppContext";
+import { checkReviewNote } from "../noteCheck";
 import type { StoredCase } from "../types";
 
 export function CaseReviewPage() {
@@ -64,19 +65,25 @@ export function CaseReviewPage() {
     };
   }, [id, dataVersion, pushToast]);
 
+  const liveNoteCheck = checkReviewNote(note);
+
   async function handleReviewSubmit(e: FormEvent) {
     e.preventDefault();
     if (!item) return;
     setReviewError(null);
 
-    if (note.trim().length === 0) {
-      setReviewError("A reviewer note is required to submit an override.");
+    if (!liveNoteCheck.valid) {
+      setReviewError(liveNoteCheck.message);
       return;
     }
 
     setSubmitting(true);
     try {
-      const updated = await reviewCase(item.id, overrideDecision, note.trim());
+      const updated = await reviewCase(
+        item.id,
+        overrideDecision,
+        liveNoteCheck.trimmed,
+      );
       setItem(updated);
       setNote("");
       bumpDataVersion();
@@ -437,6 +444,15 @@ export function CaseReviewPage() {
                 />
               </label>
 
+              {note.length > 0 && !liveNoteCheck.valid && (
+                <p
+                  role="alert"
+                  className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                >
+                  {liveNoteCheck.message} ({liveNoteCheck.error})
+                </p>
+              )}
+
               {reviewError && (
                 <p
                   role="alert"
@@ -448,8 +464,8 @@ export function CaseReviewPage() {
 
               <MotionButton
                 type="submit"
-                disabled={submitting}
-                className="dd-btn-primary w-full px-4 py-2.5 text-xs font-bold transition disabled:opacity-60"
+                disabled={submitting || !liveNoteCheck.valid}
+                className="dd-btn-primary w-full px-4 py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {submitting ? "Saving override..." : "Submit override"}
               </MotionButton>

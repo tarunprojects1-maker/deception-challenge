@@ -499,7 +499,7 @@ export function DataLibraryPage() {
                       </div>
                       <p className="dd-text-muted mt-1">
                         Adds 12 sample cases tagged as DEMO. Hidden from default
-                        views until you turn on Include demo data. Does not
+                        views until you turn on Show demo data. Does not
                         modify the data library.
                       </p>
                     </div>

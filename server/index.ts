@@ -42,7 +42,12 @@ import {
   replaceLibrary,
   type CsvRowError,
 } from "./importer";
-import { seedDatabase } from "./seed";
+import { checkReviewNote } from "./note-check";
+import {
+  ensureDemoLoaded,
+  markDemoRemoved,
+  seedDatabase,
+} from "./seed";
 import {
   CASE_STATUSES,
   appendAudit,
@@ -73,7 +78,7 @@ const LoginBodySchema = z.object({
 
 const ReviewBodySchema = z.object({
   decision: z.enum(["approve", "reject", "escalate"]),
-  note: z.string().trim().min(1, "Review note must not be empty"),
+  note: z.string(),
 });
 
 const ImportBodySchema = z.object({
@@ -102,7 +107,11 @@ const RemoveDemoBodySchema = z.object({
 const SUMMARY_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function shouldIncludeDemo(req: Request): boolean {
-  return req.query.include === "demo";
+  const include = req.query.include === "demo";
+  if (include) {
+    ensureDemoLoaded();
+  }
+  return include;
 }
 
 function evaluateAndSaveCase(
@@ -555,11 +564,20 @@ export function createApp(options: AppOptions = {}) {
       return;
     }
 
+    const noteCheck = checkReviewNote(parsed.data.note);
+    if (!noteCheck.valid) {
+      res.status(400).json({
+        error: noteCheck.error,
+        details: [{ message: noteCheck.message }],
+      });
+      return;
+    }
+
     const now = new Date().toISOString();
     const updated = updateCase(id, {
       status: "overridden",
       overrideDecision: parsed.data.decision,
-      reviewerNote: parsed.data.note,
+      reviewerNote: noteCheck.trimmed,
       updatedAt: now,
     });
 
@@ -568,7 +586,7 @@ export function createApp(options: AppOptions = {}) {
       caseId: id,
       event: "case_overridden",
       source: existing.source === "demo" ? "demo" : "live",
-      detail: `Overrode engine decision ${existing.result.decision} to ${parsed.data.decision}. Note: ${parsed.data.note}`,
+      detail: `Overrode engine decision ${existing.result.decision} to ${parsed.data.decision}. Note: ${noteCheck.trimmed}`,
     });
 
     res.status(200).json(updated);
@@ -607,6 +625,7 @@ export function createApp(options: AppOptions = {}) {
     }
 
     const removed = removeDemoCases();
+    markDemoRemoved();
     res.status(200).json(removed);
   });
 

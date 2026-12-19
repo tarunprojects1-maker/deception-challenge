@@ -31,7 +31,8 @@ function readFileAsText(file: File): Promise<string> {
 }
 
 export function BatchCheckingPage() {
-  const { dataVersion, bumpDataVersion, pushToast } = useAppContext();
+  const { dataVersion, includeDemo, toggleIncludeDemo, bumpDataVersion, pushToast } =
+    useAppContext();
   const prefersReducedMotion = useReducedMotion();
 
   const [selectedFile, setSelectedFile] = useState<{
@@ -49,7 +50,7 @@ export function BatchCheckingPage() {
 
   useEffect(() => {
     let active = true;
-    fetchBatches()
+    fetchBatches(includeDemo)
       .then((list) => {
         if (active) setBatches(list);
       })
@@ -59,7 +60,7 @@ export function BatchCheckingPage() {
     return () => {
       active = false;
     };
-  }, [dataVersion]);
+  }, [dataVersion, includeDemo]);
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -167,14 +168,26 @@ export function BatchCheckingPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
-          Batch checking
-        </h2>
-        <p className="dd-text-muted mt-1 text-sm">
-          Upload a CSV of refund requests (up to 2,000 rows) to evaluate all
-          valid rows against the loaded data library.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
+            Batch checking
+          </h2>
+          <p className="dd-text-muted mt-1 text-sm">
+            Upload a CSV of refund requests (up to 2,000 rows) to evaluate all
+            valid rows against the loaded data library.
+          </p>
+        </div>
+
+        <label className="dd-btn-secondary inline-flex cursor-pointer items-center gap-2 px-3.5 py-2 text-xs font-semibold">
+          <input
+            type="checkbox"
+            checked={includeDemo}
+            onChange={toggleIncludeDemo}
+            className="rounded border-slate-400"
+          />
+          <span>Show demo data</span>
+        </label>
       </div>
 
       {/* Upload box */}

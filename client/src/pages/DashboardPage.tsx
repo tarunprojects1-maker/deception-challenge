@@ -161,7 +161,7 @@ export function DashboardPage() {
               onChange={toggleIncludeDemo}
               className="rounded border-slate-400"
             />
-            <span>Include demo data</span>
+            <span>Show demo data</span>
           </label>
 
           <Link
@@ -352,7 +352,7 @@ export function DashboardPage() {
             </p>
             <p className="dd-text-muted mt-1 text-xs">
               Create a new case, upload a batch CSV, or toggle{" "}
-              <span className="font-semibold">Include demo data</span> above.
+              <span className="font-semibold">Show demo data</span> above.
             </p>
           </div>
         ) : (
