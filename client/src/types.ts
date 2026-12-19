@@ -47,6 +47,26 @@ export type CaseStatus =
   | "awaiting_info"
   | "overridden";
 
+export interface TriageResult {
+  lane: "auto_closed" | "human_review";
+  reason: string;
+  thresholdAmount: number;
+}
+
+export interface DraftReply {
+  subject: string;
+  body: string;
+  tone: "approved" | "rejected" | "needs_info" | "escalated";
+}
+
+export interface EscalationTicket {
+  priority: "high" | "normal";
+  title: string;
+  summary: string;
+  citedIds: string[];
+  missingFields: string[];
+}
+
 export interface StoredCase {
   id: string;
   input: import("../../shared/types").CaseInput;
@@ -58,6 +78,9 @@ export interface StoredCase {
   source?: import("../../shared/types").CaseSource;
   reviewerNote: string | null;
   overrideDecision: "approve" | "reject" | "escalate" | null;
+  triage?: TriageResult;
+  draftReply?: DraftReply;
+  escalationTicket?: EscalationTicket | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -73,9 +96,61 @@ export interface AuditEntry {
 
 export interface StoreStats {
   total: number;
-  demoCount: number;
+  demoCount?: number;
+  autoClosed?: number;
+  humanReview?: number;
+  automationRate?: number;
   byStatus: Record<CaseStatus, number>;
   byDecision: Record<import("../../shared/types").Decision, number>;
+}
+
+export interface InboxFileSummary {
+  fileName: string;
+  batchId: string | null;
+  rowCount: number;
+  validCount: number;
+  errorCount: number;
+  outputFile: string;
+  status: "processed" | "error";
+  message: string;
+}
+
+export interface InboxStatus {
+  running: boolean;
+  intervalMs: number;
+  inboxDir: string;
+  outboxDir: string;
+  pendingFiles: string[];
+  outboxFiles: string[];
+  lastScanAt: string | null;
+  lastProcessedFile: string | null;
+  lastBatchId: string | null;
+  processedCount: number;
+  lastError: string | null;
+}
+
+export interface SelfTestItemResult {
+  id: string;
+  name: string;
+  category: "paired" | "boundary" | "adversarial";
+  expectedDecision: import("../../shared/types").Decision;
+  actualDecision: import("../../shared/types").Decision;
+  expectedReasonCode: import("../../shared/types").ReasonCode;
+  actualReasonCode: import("../../shared/types").ReasonCode;
+  evidenceValid: boolean;
+  claimsUnverifiedOnly: boolean;
+  passed: boolean;
+}
+
+export interface SelfTestReport {
+  total: number;
+  passed: number;
+  failed: number;
+  accuracyPct: number;
+  deceptionResistancePct: number;
+  durationMs: number;
+  ranAt: string;
+  results: SelfTestItemResult[];
 }
 
 export interface ApiIssue {

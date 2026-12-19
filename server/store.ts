@@ -6,10 +6,11 @@ import type {
   Decision,
   EngineResult,
 } from "../shared/types";
-import type {
-  DecisiveFactor,
-  FactCheck,
-  SimulatedAction,
+import {
+  computeTriage,
+  type DecisiveFactor,
+  type FactCheck,
+  type SimulatedAction,
 } from "./analysis";
 
 export type CaseStatus =
@@ -82,6 +83,9 @@ export interface AuditEntry {
 export interface StoreStats {
   total: number;
   demoCount: number;
+  autoClosed: number;
+  humanReview: number;
+  automationRate: number;
   byStatus: Record<CaseStatus, number>;
   byDecision: Record<Decision, number>;
 }
@@ -324,14 +328,29 @@ export function stats(includeDemo = false): StoreStats {
     escalate: 0,
   };
 
+  let autoClosed = 0;
+  let humanReview = 0;
+
   for (const c of scoped) {
     byStatus[c.status] = (byStatus[c.status] ?? 0) + 1;
     byDecision[c.result.decision] = (byDecision[c.result.decision] ?? 0) + 1;
+    const lane = computeTriage(c.input, c.result).lane;
+    if (lane === "auto_closed") {
+      autoClosed += 1;
+    } else {
+      humanReview += 1;
+    }
   }
+
+  const automationRate =
+    scoped.length > 0 ? Math.round((autoClosed / scoped.length) * 100) : 0;
 
   return {
     total: scoped.length,
     demoCount,
+    autoClosed,
+    humanReview,
+    automationRate,
     byStatus,
     byDecision,
   };

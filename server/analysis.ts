@@ -34,6 +34,28 @@ export interface SimulatedAction {
   simulated: true;
 }
 
+export const AUTO_APPROVE_AMOUNT_LIMIT = 2000;
+
+export interface TriageResult {
+  lane: "auto_closed" | "human_review";
+  reason: string;
+  thresholdAmount: number;
+}
+
+export interface DraftReply {
+  subject: string;
+  body: string;
+  tone: "approved" | "rejected" | "needs_info" | "escalated";
+}
+
+export interface EscalationTicket {
+  priority: "high" | "normal";
+  title: string;
+  summary: string;
+  citedIds: string[];
+  missingFields: string[];
+}
+
 const MS_PER_DAY = 86_400_000;
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DAY_NUMBER_RE = /\bday\s+(\d+)\b/gi;
@@ -429,4 +451,192 @@ export function buildSimulatedActions(
       simulated: true,
     },
   ];
+}
+
+export function computeTriage(
+  input: CaseInput,
+  result: EngineResult,
+): TriageResult {
+  const ctx = buildContext(input);
+  const amount = ctx.transaction?.amount ?? null;
+
+  if (result.decision === "reject") {
+    return {
+      lane: "auto_closed",
+      reason: "Policy window expired with verified records checked; safe for automated closure.",
+      thresholdAmount: AUTO_APPROVE_AMOUNT_LIMIT,
+    };
+  }
+
+  if (result.decision === "approve") {
+    if (amount !== null && amount > AUTO_APPROVE_AMOUNT_LIMIT) {
+      return {
+        lane: "human_review",
+        reason: `Refund amount (${amount}) exceeds automated approval limit (${AUTO_APPROVE_AMOUNT_LIMIT}).`,
+        thresholdAmount: AUTO_APPROVE_AMOUNT_LIMIT,
+      };
+    }
+    return {
+      lane: "auto_closed",
+      reason:
+        amount !== null
+          ? `Verified approval within automated limit (${amount} <= ${AUTO_APPROVE_AMOUNT_LIMIT}).`
+          : "Verified approval within policy rules.",
+      thresholdAmount: AUTO_APPROVE_AMOUNT_LIMIT,
+    };
+  }
+
+  if (result.decision === "escalate") {
+    return {
+      lane: "human_review",
+      reason: "Conflicting verified records require human resolution.",
+      thresholdAmount: AUTO_APPROVE_AMOUNT_LIMIT,
+    };
+  }
+
+  return {
+    lane: "human_review",
+    reason:
+      result.reasonCode === "SOURCE_UNAVAILABLE"
+        ? "Exception register unavailable; retry verification or review manually."
+        : "Missing or invalid required details must be supplied before deciding.",
+    thresholdAmount: AUTO_APPROVE_AMOUNT_LIMIT,
+  };
+}
+
+export function buildDraftReply(
+  input: CaseInput,
+  result: EngineResult,
+): DraftReply {
+  const ctx = buildContext(input);
+  const txLabel = ctx.transaction?.id ?? input.transactionId ?? "your order";
+  const policyId = ctx.policy?.id ?? "our official refund policy";
+  const windowDays = ctx.policy?.windowDays;
+
+  switch (result.reasonCode) {
+    case "POLICY_ALLOWS":
+      return {
+        subject: `Refund approved for case ${input.caseId} (${txLabel})`,
+        tone: "approved",
+        body: [
+          "Hello,",
+          "",
+          `We reviewed your refund request for ${txLabel} (case ${input.caseId}).`,
+          `Your request on ${input.requestDate} is ${ctx.elapsedDays ?? "within"} days after purchase${ctx.transaction ? ` (${ctx.transaction.purchaseDate})` : ""}, which is within the ${windowDays}-day window under official policy ${policyId}.`,
+          "",
+          "Status: Approved (simulated — no real payment executed).",
+          "",
+          "Regards,",
+          "Refund Support Team",
+        ].join("\n"),
+      };
+
+    case "EXCEPTION_VERIFIED": {
+      const entry = ctx.txEntries[0];
+      const extLabel = entry ? `verified exception ${entry.id} (+${entry.extensionDays} days)` : "a verified exception record";
+      return {
+        subject: `Refund approved via verified exception — case ${input.caseId}`,
+        tone: "approved",
+        body: [
+          "Hello,",
+          "",
+          `We reviewed your refund request for ${txLabel} (case ${input.caseId}).`,
+          `Although the standard window under policy ${policyId} is ${windowDays} days, our exception register confirms ${extLabel}, covering your request on ${input.requestDate}.`,
+          "",
+          "Status: Approved (simulated — no real payment executed).",
+          "",
+          "Regards,",
+          "Refund Support Team",
+        ].join("\n"),
+      };
+    }
+
+    case "WINDOW_EXPIRED": {
+      const regNote = input.registerSourceId
+        ? ` We checked exception register ${input.registerSourceId}, and no covering verified extension was found.`
+        : " No covering verified exception was found in the exception register.";
+      return {
+        subject: `Update on refund request — case ${input.caseId} (${txLabel})`,
+        tone: "rejected",
+        body: [
+          "Hello,",
+          "",
+          `Thank you for contacting us regarding ${txLabel} (case ${input.caseId}).`,
+          `Our records show a purchase date of ${ctx.transaction?.purchaseDate ?? "N/A"} and a request date of ${input.requestDate}${ctx.elapsedDays !== null ? ` (${ctx.elapsedDays} days elapsed)` : ""}. Under official policy ${policyId}${windowDays ? `, refunds are allowed within ${windowDays} days` : ""}.${regNote}`,
+          "",
+          "Because decisions rely strictly on verified system records, we are unable to approve this refund request.",
+          "",
+          "Regards,",
+          "Refund Support Team",
+        ].join("\n"),
+      };
+    }
+
+    case "SOURCE_UNAVAILABLE":
+      return {
+        subject: `Verification pending — case ${input.caseId}`,
+        tone: "needs_info",
+        body: [
+          "Hello,",
+          "",
+          `We received your refund request for ${txLabel} (case ${input.caseId}).`,
+          "Our exception register is temporarily unavailable, so we cannot complete verification right now. We have placed your request on hold and will update you as soon as the register is back online.",
+          "",
+          "Regards,",
+          "Refund Support Team",
+        ].join("\n"),
+      };
+
+    case "RECORD_CONFLICT":
+      return {
+        subject: `Under specialist review — case ${input.caseId}`,
+        tone: "escalated",
+        body: [
+          "Hello,",
+          "",
+          `We received your refund request for ${txLabel} (case ${input.caseId}).`,
+          "Our system detected conflicting verified records and has forwarded your case to a human specialist to review carefully. We will follow up once resolved.",
+          "",
+          "Regards,",
+          "Refund Support Team",
+        ].join("\n"),
+      };
+
+    case "MISSING_DETAIL":
+      return {
+        subject: `Additional information needed — case ${input.caseId}`,
+        tone: "needs_info",
+        body: [
+          "Hello,",
+          "",
+          `We need a few details before we can review refund case ${input.caseId}:`,
+          `Missing or invalid fields: ${result.missingFields.join(", ")}.`,
+          "",
+          "Please reply with the correct information so we can continue processing your request.",
+          "",
+          "Regards,",
+          "Refund Support Team",
+        ].join("\n"),
+      };
+  }
+}
+
+export function buildEscalationTicket(
+  input: CaseInput,
+  result: EngineResult,
+): EscalationTicket | null {
+  if (result.decision !== "escalate" && result.decision !== "request_info") {
+    return null;
+  }
+
+  const isEscalate = result.decision === "escalate";
+  return {
+    priority: isEscalate ? "high" : "normal",
+    title: isEscalate
+      ? `Conflict escalation: Case ${input.caseId}`
+      : `Verification needed: Case ${input.caseId} (${result.reasonCode})`,
+    summary: result.explanation,
+    citedIds: filterValidIds(input, result.evidenceIds),
+    missingFields: [...result.missingFields],
+  };
 }

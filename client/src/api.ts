@@ -12,7 +12,10 @@ import type {
   EngineResult,
   FromLibraryInput,
   ImportResponse,
+  InboxFileSummary,
+  InboxStatus,
   LibraryResponse,
+  SelfTestReport,
   StoredCase,
   StoreStats,
 } from "./types";
@@ -250,4 +253,24 @@ export function fetchDailySummary(
   if (includeDemo) params.set("include", "demo");
   const qs = params.toString();
   return requestJson<DailySummary>(`/api/summary${qs ? `?${qs}` : ""}`);
+}
+
+export function fetchInboxStatus(): Promise<InboxStatus> {
+  return requestJson<InboxStatus>("/api/automation/inbox");
+}
+
+export function runInboxNow(): Promise<{
+  processed: InboxFileSummary[];
+  status: InboxStatus;
+}> {
+  return requestJson<{ processed: InboxFileSummary[]; status: InboxStatus }>(
+    "/api/automation/inbox/run",
+    { method: "POST" },
+  );
+}
+
+export function runSelfTest(): Promise<SelfTestReport> {
+  return requestJson<SelfTestReport>("/api/automation/self-test", {
+    method: "POST",
+  });
 }

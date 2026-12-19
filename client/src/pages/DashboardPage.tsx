@@ -179,6 +179,18 @@ export function DashboardPage() {
         </div>
       </div>
 
+      {statsData && statsData.demoCount === undefined && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-amber-400/60 bg-amber-500/15 px-5 py-3 text-xs font-semibold text-amber-900 dark:text-[#f5c56b]"
+        >
+          Stale backend detected on port 3001: demo/live separation and
+          automation routes require restarting{" "}
+          <code className="font-mono">npm start</code> so the latest server code
+          loads.
+        </div>
+      )}
+
       {/* KPI tiles with top-left icon boxes */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {kpis.map((kpi, idx) => (
@@ -203,6 +215,29 @@ export function DashboardPage() {
           </motion.div>
         ))}
       </div>
+
+      {/* Zero-touch auto-triage summary strip */}
+      {statsData && statsData.automationRate !== undefined && (
+        <div className="dd-panel flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono font-bold text-emerald-700 dark:bg-[#5fd3a0]/20 dark:text-[#5fd3a0]">
+              {statsData.automationRate}% zero-touch
+            </span>
+            <span className="dd-text-primary font-semibold">
+              {statsData.autoClosed ?? 0} auto-closed
+            </span>
+            <span className="dd-text-muted">
+              · {statsData.humanReview ?? 0} routed to human review
+            </span>
+          </div>
+          <Link
+            to="/automation"
+            className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+          >
+            Open Automation →
+          </Link>
+        </div>
+      )}
 
       {/* Today's summary */}
       <motion.section

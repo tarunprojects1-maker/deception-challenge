@@ -87,6 +87,14 @@ The engine evaluates steps `0` through `5` in strict order, stops at the first d
   - `POST /api/import`, `GET /api/library`
   - `POST /api/batches`, `GET /api/batches`, `GET /api/batches/:id`, `GET /api/batches/:id/export.csv`
   - `POST /api/seed`, `POST /api/seed/remove-demo`
+  - `GET /api/automation/inbox`, `POST /api/automation/inbox/run`, `POST /api/automation/self-test`
+
+### Automation Suite (`/automation`)
+
+- **Zero-touch auto-triage (`computeTriage` in `server/analysis.ts`)**: Automatically classifies cases into `auto_closed` (verified `reject` or verified `approve` ≤ `$2,000`) vs. `human_review` (high-value approvals > `$2,000`, conflicts, missing info, or unavailable register). `GET /api/stats` reports `autoClosed`, `humanReview`, and `automationRate`.
+- **Auto-drop CSV folder pipeline (`server/inbox.ts`)**: Background watcher polls `data/inbox/` every 5 seconds. Dropped request CSVs are validated, decided, saved to `data/store.json`, exported to `data/outbox/`, archived under `data/inbox/processed/`, and audited automatically.
+- **Automated customer reply & escalation ticket (`buildDraftReply` / `buildEscalationTicket`)**: Drafts ready-to-copy customer replies citing only verified records (never repeating unverified claims as truth) and priority tickets for `escalate` / `request_info` cases.
+- **Live judge self-test runner (`server/selftest.ts`)**: Runs 14 paired, boundary, and adversarial deception tests (prompt injection, fake JSON, zero-width spoofing, conflicting policies) directly against the engine with accuracy and deception-resistance percentages.
 
 ### CSV Data Library & Batch Checking
 
@@ -133,7 +141,7 @@ Additional edge coverage in `server/edge.test.ts` verifies invalid calendar date
 
 ## Verification Summary
 
-- **Automated tests (`npm test`)**: **81 passed, 0 failed** across 12 Vitest test files (`engine`, `claims`, `api`, `paired`, `edge`, `analysis`, `store`, `cases`, `importer`, `auth`, `batch`, `note-check`).
+- **Automated tests (`npm test`)**: **86 passed, 0 failed** across 13 Vitest test files (`engine`, `claims`, `api`, `paired`, `edge`, `analysis`, `store`, `cases`, `importer`, `auth`, `batch`, `note-check`, `automation`).
 - **Adversarial red-team suite**: **24 / 24 passed** against `POST /api/deception-challenge` (including prompt-injection claims, authority spoofing, conflicting policies, duplicate IDs, and date boundary probes).
 
 ## Assumptions

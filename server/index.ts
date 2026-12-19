@@ -16,8 +16,14 @@ import {
 } from "../shared/types";
 import {
   buildDecisiveFactor,
+  buildDraftReply,
+  buildEscalationTicket,
   buildFactChecks,
   buildSimulatedActions,
+  computeTriage,
+  type DraftReply,
+  type EscalationTicket,
+  type TriageResult,
 } from "./analysis";
 import {
   clearSessionCookie,
@@ -42,12 +48,19 @@ import {
   replaceLibrary,
   type CsvRowError,
 } from "./importer";
+import {
+  getInboxStatus,
+  processInboxOnce,
+  startInboxWatcher,
+  stopInboxWatcher,
+} from "./inbox";
 import { checkReviewNote } from "./note-check";
 import {
   ensureDemoLoaded,
   markDemoRemoved,
   seedDatabase,
 } from "./seed";
+import { runSelfTestSuite } from "./selftest";
 import {
   CASE_STATUSES,
   appendAudit,
@@ -114,11 +127,26 @@ function shouldIncludeDemo(req: Request): boolean {
   return include;
 }
 
+interface EnrichedCase extends StoredCase {
+  triage: TriageResult;
+  draftReply: DraftReply;
+  escalationTicket: EscalationTicket | null;
+}
+
+function enrichCase(item: StoredCase): EnrichedCase {
+  return {
+    ...item,
+    triage: computeTriage(item.input, item.result),
+    draftReply: buildDraftReply(item.input, item.result),
+    escalationTicket: buildEscalationTicket(item.input, item.result),
+  };
+}
+
 function evaluateAndSaveCase(
   input: CaseInput,
   runDecision: (input: CaseInput) => EngineResult,
   batchId?: string | null,
-): { status: 201; body: StoredCase } | { status: 500; body: { error: string; details: string[] } } {
+): { status: 201; body: EnrichedCase } | { status: 500; body: { error: string; details: string[] } } {
   const engineOutput = runDecision(input);
   const result: EngineResult = {
     ...engineOutput,
@@ -169,7 +197,7 @@ function evaluateAndSaveCase(
     detail: `Created case ${stored.id} with engine decision ${result.decision} (${result.reasonCode}).`,
   });
 
-  return { status: 201, body: stored };
+  return { status: 201, body: enrichCase(stored) };
 }
 
 export interface AppOptions {
@@ -578,11 +606,11 @@ export function createApp(options: AppOptions = {}) {
         });
         return;
       }
-      res.status(200).json(listCases(statusParam as CaseStatus, includeDemo));
+      res.status(200).json(listCases(statusParam as CaseStatus, includeDemo).map(enrichCase));
       return;
     }
 
-    res.status(200).json(listCases(undefined, includeDemo));
+    res.status(200).json(listCases(undefined, includeDemo).map(enrichCase));
   });
 
   app.get("/api/cases/:id", (req: Request, res: Response) => {
@@ -592,7 +620,7 @@ export function createApp(options: AppOptions = {}) {
       res.status(404).json({ error: "NOT_FOUND" });
       return;
     }
-    res.status(200).json(found);
+    res.status(200).json(enrichCase(found));
   });
 
   app.post("/api/cases/:id/review", (req: Request, res: Response) => {
@@ -637,7 +665,7 @@ export function createApp(options: AppOptions = {}) {
       detail: `Overrode engine decision ${existing.result.decision} to ${parsed.data.decision}. Note: ${noteCheck.trimmed}`,
     });
 
-    res.status(200).json(updated);
+    res.status(200).json(updated ? enrichCase(updated) : updated);
   });
 
   app.get("/api/stats", (req: Request, res: Response) => {
@@ -646,6 +674,25 @@ export function createApp(options: AppOptions = {}) {
 
   app.get("/api/audit", (req: Request, res: Response) => {
     res.status(200).json(listAudit(shouldIncludeDemo(req)));
+  });
+
+  // Automation endpoints
+  app.get("/api/automation/inbox", (_req: Request, res: Response) => {
+    res.status(200).json(getInboxStatus());
+  });
+
+  app.post("/api/automation/inbox/run", (_req: Request, res: Response) => {
+    const processed = processInboxOnce((input, batchId) =>
+      evaluateAndSaveCase(input, runDecision, batchId),
+    );
+    res.status(200).json({
+      processed,
+      status: getInboxStatus(),
+    });
+  });
+
+  app.post("/api/automation/self-test", (_req: Request, res: Response) => {
+    res.status(200).json(runSelfTestSuite(runDecision));
   });
 
   app.post("/api/seed", (_req: Request, res: Response) => {
@@ -716,7 +763,14 @@ const isMainModule =
 
 if (isMainModule) {
   const app = createApp();
-  app.listen(PORT, () => {
+  startInboxWatcher((input, batchId) => evaluateAndSaveCase(input, decide, batchId));
+  const server = app.listen(PORT, () => {
     console.log(`Decision Desk server listening on http://localhost:${PORT}`);
   });
+  const shutdown = () => {
+    stopInboxWatcher();
+    server.close(() => process.exit(0));
+  };
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
 }

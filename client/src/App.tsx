@@ -9,6 +9,7 @@ import {
 import { Layout } from "./components/Layout";
 import { AppProvider, useAppContext } from "./context/AppContext";
 import { AuditLogPage } from "./pages/AuditLogPage";
+import { AutomationPage } from "./pages/AutomationPage";
 import { BatchCheckingPage } from "./pages/BatchCheckingPage";
 import { CaseReviewPage } from "./pages/CaseReviewPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -83,6 +84,14 @@ function AnimatedRoutes() {
           element={
             <PageTransition>
               <PairedLabPage />
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/automation"
+          element={
+            <PageTransition>
+              <AutomationPage />
             </PageTransition>
           }
         />

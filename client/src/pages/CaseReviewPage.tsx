@@ -186,6 +186,20 @@ export function CaseReviewPage() {
               Case {item.id}
             </h2>
             <StatusChip status={item.status} />
+            {item.triage && (
+              <span
+                title={item.triage.reason}
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                  item.triage.lane === "auto_closed"
+                    ? "bg-emerald-500/15 text-emerald-700 dark:bg-[#5fd3a0]/20 dark:text-[#5fd3a0]"
+                    : "bg-indigo-500/15 text-indigo-700 dark:bg-[#b99bff]/20 dark:text-[#b99bff]"
+                }`}
+              >
+                {item.triage.lane === "auto_closed"
+                  ? "Auto-closed"
+                  : "Human review"}
+              </span>
+            )}
           </div>
         </div>
         <div className="text-xs text-slate-500 dark:text-slate-400">
@@ -417,6 +431,94 @@ export function CaseReviewPage() {
               ))}
             </ul>
           </section>
+
+          {/* Automated customer reply */}
+          {item.draftReply && (
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Automated customer reply
+                </h3>
+                <MotionButton
+                  type="button"
+                  onClick={() => {
+                    const text = `Subject: ${item.draftReply!.subject}\n\n${item.draftReply!.body}`;
+                    void navigator.clipboard
+                      ?.writeText(text)
+                      .then(() =>
+                        pushToast("Customer reply copied to clipboard.", "success"),
+                      )
+                      .catch(() =>
+                        pushToast("Clipboard unavailable in this browser.", "error"),
+                      );
+                  }}
+                  className="dd-btn-secondary px-3 py-1.5 text-[11px] font-semibold"
+                >
+                  Copy reply
+                </MotionButton>
+              </div>
+              <div className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                {item.draftReply.subject}
+              </div>
+              <pre className="whitespace-pre-wrap rounded-xl bg-slate-50 p-3 font-sans text-xs leading-relaxed text-slate-700 dark:bg-slate-950/60 dark:text-slate-300">
+                {item.draftReply.body}
+              </pre>
+            </section>
+          )}
+
+          {/* Automated escalation / verification ticket */}
+          {item.escalationTicket && (
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Escalation ticket
+                  </h3>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                      item.escalationTicket.priority === "high"
+                        ? "bg-rose-500/15 text-rose-700 dark:bg-[#ff8a8a]/20 dark:text-[#ff8a8a]"
+                        : "bg-amber-500/15 text-amber-700 dark:bg-[#f5c56b]/20 dark:text-[#f5c56b]"
+                    }`}
+                  >
+                    {item.escalationTicket.priority} priority
+                  </span>
+                </div>
+                <MotionButton
+                  type="button"
+                  onClick={() => {
+                    const t = item.escalationTicket!;
+                    const text = [
+                      `Title: ${t.title}`,
+                      `Priority: ${t.priority.toUpperCase()}`,
+                      `Summary: ${t.summary}`,
+                      t.citedIds.length > 0 ? `Cited IDs: ${t.citedIds.join(", ")}` : "",
+                      t.missingFields.length > 0 ? `Missing: ${t.missingFields.join(", ")}` : "",
+                    ]
+                      .filter(Boolean)
+                      .join("\n");
+                    void navigator.clipboard
+                      ?.writeText(text)
+                      .then(() =>
+                        pushToast("Escalation ticket copied.", "success"),
+                      )
+                      .catch(() =>
+                        pushToast("Clipboard unavailable in this browser.", "error"),
+                      );
+                  }}
+                  className="dd-btn-secondary px-3 py-1.5 text-[11px] font-semibold"
+                >
+                  Copy ticket
+                </MotionButton>
+              </div>
+              <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                {item.escalationTicket.title}
+              </p>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                {item.escalationTicket.summary}
+              </p>
+            </section>
+          )}
 
           {/* Reviewer override panel */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
