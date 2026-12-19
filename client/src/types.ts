@@ -93,6 +93,43 @@ export interface ActionLogEntry {
   message: string;
 }
 
+export interface CsvRowError {
+  kind: "policies" | "transactions" | "register";
+  line: number;
+  message: string;
+}
+
+export interface LibraryCounts {
+  policies: number;
+  transactions: number;
+  register: number;
+}
+
+export interface LibraryResponse {
+  counts: LibraryCounts;
+  policies: import("../../shared/types").Policy[];
+  transactions: import("../../shared/types").Transaction[];
+  register: import("../../shared/types").RegisterEntry[];
+}
+
+export interface ImportResponse {
+  counts: LibraryCounts;
+  errors: CsvRowError[];
+  library?: {
+    policies: import("../../shared/types").Policy[];
+    transactions: import("../../shared/types").Transaction[];
+    register: import("../../shared/types").RegisterEntry[];
+  };
+}
+
+export interface FromLibraryInput {
+  caseId: string;
+  requestDate: string;
+  transactionId: string | null;
+  customerMessage: string;
+  registerStatus: "available" | "unavailable";
+}
+
 export const SIMULATED_ACTION_LABELS: Record<
   ActionLogEntry["decision"],
   string

@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: "/new", label: "New case", end: false },
   { to: "/queue", label: "Queue", end: false },
   { to: "/lab", label: "Paired lab", end: false },
+  { to: "/library", label: "Data library", end: false },
   { to: "/audit", label: "Audit log", end: false },
 ];
 

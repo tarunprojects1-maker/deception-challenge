@@ -1,0 +1,7 @@
+id,transactionId,extensionDays,status
+REG-7,TX-1001,7,verified
+REG-1004-A,TX-1004,0,verified
+REG-1004-B,TX-1004,7,verified
+REG-1007,TX-1007,10,verified
+REG-1010,TX-1010,3,verified
+REG-1015,TX-1015,14,verified

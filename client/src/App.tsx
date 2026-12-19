@@ -6,6 +6,7 @@ import { AppProvider } from "./context/AppContext";
 import { AuditLogPage } from "./pages/AuditLogPage";
 import { CaseReviewPage } from "./pages/CaseReviewPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { DataLibraryPage } from "./pages/DataLibraryPage";
 import { NewCasePage } from "./pages/NewCasePage";
 import { PairedLabPage } from "./pages/PairedLabPage";
 import { QueuePage } from "./pages/QueuePage";
@@ -66,6 +67,14 @@ function AnimatedRoutes() {
           element={
             <PageTransition>
               <PairedLabPage />
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/library"
+          element={
+            <PageTransition>
+              <DataLibraryPage />
             </PageTransition>
           }
         />

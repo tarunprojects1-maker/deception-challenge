@@ -20,6 +20,12 @@ import {
 } from "./analysis";
 import { extractClaims } from "./claims";
 import { decide } from "./engine";
+import {
+  getLibrary,
+  parseCsv,
+  replaceLibrary,
+  type CsvRowError,
+} from "./importer";
 import { seedDatabase } from "./seed";
 import {
   CASE_STATUSES,
@@ -40,6 +46,74 @@ const ReviewBodySchema = z.object({
   decision: z.enum(["approve", "reject", "escalate"]),
   note: z.string().trim().min(1, "Review note must not be empty"),
 });
+
+const ImportBodySchema = z.object({
+  policies: z.string().optional(),
+  transactions: z.string().optional(),
+  register: z.string().optional(),
+});
+
+const FromLibraryBodySchema = z.object({
+  caseId: z.string().min(1),
+  requestDate: z.string(),
+  transactionId: z.string().nullable(),
+  customerMessage: z.string(),
+  registerStatus: z.enum(["available", "unavailable"]),
+});
+
+function evaluateAndSaveCase(
+  input: CaseInput,
+  runDecision: (input: CaseInput) => EngineResult,
+): { status: 201; body: StoredCase } | { status: 500; body: { error: string; details: string[] } } {
+  const engineOutput = runDecision(input);
+  const result: EngineResult = {
+    ...engineOutput,
+    unverifiedClaims: extractClaims(input.customerMessage),
+  };
+
+  const validation = validateResult(result, input);
+  if (!validation.valid) {
+    return {
+      status: 500,
+      body: {
+        error: "INVALID_RESPONSE",
+        details: validation.errors,
+      },
+    };
+  }
+
+  const now = new Date().toISOString();
+  const factChecks = buildFactChecks(input, result);
+  const decisiveFactor = buildDecisiveFactor(input, result);
+  const simulatedActions = buildSimulatedActions(result, now);
+  const caseId = getCase(input.caseId)
+    ? `${input.caseId}-${randomUUID().slice(0, 6)}`
+    : input.caseId;
+
+  const stored: StoredCase = {
+    id: caseId,
+    input,
+    result,
+    factChecks,
+    decisiveFactor,
+    simulatedActions,
+    status: statusFromDecision(result.decision),
+    reviewerNote: null,
+    overrideDecision: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  saveCase(stored);
+  appendAudit({
+    at: now,
+    caseId: stored.id,
+    event: "case_created",
+    detail: `Created case ${stored.id} with engine decision ${result.decision} (${result.reasonCode}).`,
+  });
+
+  return { status: 201, body: stored };
+}
 
 export interface AppOptions {
   decideFn?: (input: CaseInput) => EngineResult;
@@ -101,53 +175,133 @@ export function createApp(options: AppOptions = {}) {
       return;
     }
 
-    const input = parsed.data;
-    const engineOutput = runDecision(input);
-    const result: EngineResult = {
-      ...engineOutput,
-      unverifiedClaims: extractClaims(input.customerMessage),
-    };
+    const outcome = evaluateAndSaveCase(parsed.data, runDecision);
+    res.status(outcome.status).json(outcome.body);
+  });
 
-    const validation = validateResult(result, input);
-    if (!validation.valid) {
-      res.status(500).json({
-        error: "INVALID_RESPONSE",
-        details: validation.errors,
+  app.post("/api/cases/from-library", (req: Request, res: Response) => {
+    const parsed = FromLibraryBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "INVALID_INPUT",
+        details: parsed.error.issues,
       });
       return;
     }
 
-    const now = new Date().toISOString();
-    const factChecks = buildFactChecks(input, result);
-    const decisiveFactor = buildDecisiveFactor(input, result);
-    const simulatedActions = buildSimulatedActions(result, now);
-    const caseId = getCase(input.caseId)
-      ? `${input.caseId}-${randomUUID().slice(0, 6)}`
-      : input.caseId;
+    const { caseId, requestDate, transactionId, customerMessage, registerStatus } =
+      parsed.data;
+    const library = getLibrary();
+    const activeOfficialPolicies = library.policies.filter(
+      (p) => p.status === "active" && p.authority === "official",
+    );
+    const matchingTransactions =
+      transactionId !== null
+        ? library.transactions.filter((t) => t.id === transactionId)
+        : [];
+    const matchingEntries =
+      transactionId !== null
+        ? library.register.filter((r) => r.transactionId === transactionId)
+        : [];
 
-    const stored: StoredCase = {
-      id: caseId,
-      input,
-      result,
-      factChecks,
-      decisiveFactor,
-      simulatedActions,
-      status: statusFromDecision(result.decision),
-      reviewerNote: null,
-      overrideDecision: null,
-      createdAt: now,
-      updatedAt: now,
+    const caseInput: CaseInput = {
+      caseId,
+      requestDate,
+      requestType: "refund",
+      transactionId,
+      customerMessage,
+      policies: activeOfficialPolicies,
+      transactions: matchingTransactions,
+      registerStatus,
+      registerEntries: matchingEntries,
     };
 
-    saveCase(stored);
-    appendAudit({
-      at: now,
-      caseId: stored.id,
-      event: "case_created",
-      detail: `Created case ${stored.id} with engine decision ${result.decision} (${result.reasonCode}).`,
+    const outcome = evaluateAndSaveCase(caseInput, runDecision);
+    res.status(outcome.status).json(outcome.body);
+  });
+
+  app.post("/api/import", (req: Request, res: Response) => {
+    const parsed = ImportBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "INVALID_INPUT",
+        details: parsed.error.issues,
+      });
+      return;
+    }
+
+    const existing = getLibrary();
+    const errors: CsvRowError[] = [];
+
+    let nextPolicies = existing.policies;
+    let nextTransactions = existing.transactions;
+    let nextRegister = existing.register;
+
+    const parsedCounts = {
+      policies: 0,
+      transactions: 0,
+      register: 0,
+    };
+
+    if (parsed.data.policies !== undefined) {
+      const result = parseCsv("policies", parsed.data.policies);
+      parsedCounts.policies = result.rows.length;
+      errors.push(...result.errors);
+      nextPolicies = result.rows;
+    }
+
+    if (parsed.data.transactions !== undefined) {
+      const result = parseCsv("transactions", parsed.data.transactions);
+      parsedCounts.transactions = result.rows.length;
+      errors.push(...result.errors);
+      nextTransactions = result.rows;
+    }
+
+    if (parsed.data.register !== undefined) {
+      const result = parseCsv("register", parsed.data.register);
+      parsedCounts.register = result.rows.length;
+      errors.push(...result.errors);
+      nextRegister = result.rows;
+    }
+
+    if (errors.length > 0) {
+      res.status(400).json({
+        error: "IMPORT_VALIDATION_FAILED",
+        counts: parsedCounts,
+        errors,
+      });
+      return;
+    }
+
+    const saved = replaceLibrary({
+      policies: nextPolicies,
+      transactions: nextTransactions,
+      register: nextRegister,
     });
 
-    res.status(201).json(stored);
+    res.status(200).json({
+      counts: {
+        policies: saved.policies.length,
+        transactions: saved.transactions.length,
+        register: saved.register.length,
+      },
+      errors: [],
+      library: saved,
+    });
+  });
+
+  app.get("/api/library", (_req: Request, res: Response) => {
+    const library = getLibrary();
+    res.status(200).json({
+      counts: {
+        policies: library.policies.length,
+        transactions: library.transactions.length,
+        register: library.register.length,
+      },
+      policies: library.policies,
+      transactions: library.transactions,
+      register: library.register,
+    });
   });
 
   app.get("/api/cases", (req: Request, res: Response) => {

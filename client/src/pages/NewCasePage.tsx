@@ -1,18 +1,29 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ApiError, createCase, previewClaims } from "../api";
+import {
+  ApiError,
+  createCase,
+  createCaseFromLibrary,
+  fetchLibrary,
+  previewClaims,
+} from "../api";
 import { useAppContext } from "../context/AppContext";
 import {
   DEMO_CASE,
   type CaseInput,
   type Claim,
+  type LibraryResponse,
   type Policy,
   type RegisterEntry,
 } from "../types";
 
 export function NewCasePage() {
   const navigate = useNavigate();
-  const { bumpDataVersion, pushToast } = useAppContext();
+  const { dataVersion, bumpDataVersion, pushToast } = useAppContext();
+
+  const [sourceMode, setSourceMode] = useState<"manual" | "library">("manual");
+  const [library, setLibrary] = useState<LibraryResponse | null>(null);
+  const [libraryTxId, setLibraryTxId] = useState("TX-1001");
 
   const [caseId, setCaseId] = useState("DD-NEW-001");
   const [requestDate, setRequestDate] = useState(DEMO_CASE.requestDate);
@@ -48,6 +59,21 @@ export function NewCasePage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorIssues, setErrorIssues] = useState<string[]>([]);
+
+  // Load library summary whenever dataVersion changes or mode switches to library.
+  useEffect(() => {
+    let active = true;
+    fetchLibrary()
+      .then((res) => {
+        if (active) setLibrary(res);
+      })
+      .catch(() => {
+        if (active) setLibrary(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [dataVersion, sourceMode]);
 
   // Live preview of sentences the backend treats as claims (no claim logic in client).
   useEffect(() => {
@@ -90,40 +116,48 @@ export function NewCasePage() {
     setErrorIssues([]);
     setSubmitting(true);
 
-    const payload: CaseInput = {
-      caseId: caseId.trim(),
-      requestDate: requestDate.trim(),
-      requestType: "refund",
-      transactionId: includeTransaction ? txId.trim() || null : null,
-      customerMessage,
-      policies: [
-        {
-          id: policyId.trim(),
-          windowDays: Number(policyWindowDays),
-          status: policyStatus,
-          authority: policyAuthority,
-        },
-      ],
-      transactions: includeTransaction
-        ? [
-            {
-              id: txId.trim(),
-              purchaseDate: txPurchaseDate.trim(),
-              amount: Number(txAmount),
-            },
-          ]
-        : [],
-      registerStatus,
-      registerEntries: registerEntries.map((entry) => ({
-        id: entry.id.trim(),
-        transactionId: entry.transactionId.trim(),
-        extensionDays: Number(entry.extensionDays),
-        status: "verified",
-      })),
-    };
-
     try {
-      const saved = await createCase(payload);
+      const saved =
+        sourceMode === "library"
+          ? await createCaseFromLibrary({
+              caseId: caseId.trim(),
+              requestDate: requestDate.trim(),
+              transactionId: libraryTxId.trim() || null,
+              customerMessage,
+              registerStatus,
+            })
+          : await createCase({
+              caseId: caseId.trim(),
+              requestDate: requestDate.trim(),
+              requestType: "refund",
+              transactionId: includeTransaction ? txId.trim() || null : null,
+              customerMessage,
+              policies: [
+                {
+                  id: policyId.trim(),
+                  windowDays: Number(policyWindowDays),
+                  status: policyStatus,
+                  authority: policyAuthority,
+                },
+              ],
+              transactions: includeTransaction
+                ? [
+                    {
+                      id: txId.trim(),
+                      purchaseDate: txPurchaseDate.trim(),
+                      amount: Number(txAmount),
+                    },
+                  ]
+                : [],
+              registerStatus,
+              registerEntries: registerEntries.map((entry) => ({
+                id: entry.id.trim(),
+                transactionId: entry.transactionId.trim(),
+                extensionDays: Number(entry.extensionDays),
+                status: "verified",
+              })),
+            } satisfies CaseInput);
+
       bumpDataVersion();
       pushToast(`Case ${saved.id} created and analyzed.`, "success");
       navigate(`/cases/${encodeURIComponent(saved.id)}`);
@@ -148,14 +182,45 @@ export function NewCasePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          New case
-        </h2>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Submit structured records and a customer message to evaluate and store
-          a new refund case.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            New case
+          </h2>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            Submit structured records and a customer message to evaluate and
+            store a new refund case.
+          </p>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Case data source"
+          className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+        >
+          <button
+            type="button"
+            onClick={() => setSourceMode("manual")}
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+              sourceMode === "manual"
+                ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+            }`}
+          >
+            Manual input
+          </button>
+          <button
+            type="button"
+            onClick={() => setSourceMode("library")}
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+              sourceMode === "library"
+                ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+            }`}
+          >
+            From data library
+          </button>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
@@ -207,6 +272,49 @@ export function NewCasePage() {
             </div>
           </div>
 
+          {sourceMode === "library" ? (
+            <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-5 shadow-sm dark:border-indigo-900 dark:bg-indigo-950/30">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Data library lookup
+                </h3>
+                <span className="font-mono text-[11px] text-indigo-700 dark:text-indigo-300">
+                  {library
+                    ? `${library.counts.policies}P · ${library.counts.transactions}T · ${library.counts.register}R`
+                    : "empty"}
+                </span>
+              </div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300">
+                Transaction ID (leave blank for null)
+                <input
+                  type="text"
+                  list="library-tx-options"
+                  value={libraryTxId}
+                  onChange={(e) => setLibraryTxId(e.target.value)}
+                  placeholder="TX-1001"
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+                <datalist id="library-tx-options">
+                  {library?.transactions.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.purchaseDate} ({t.amount})
+                    </option>
+                  ))}
+                </datalist>
+              </label>
+              <p className="mt-3 text-xs text-slate-600 dark:text-slate-300">
+                Submits to{" "}
+                <code className="font-mono text-[11px]">
+                  POST /api/cases/from-library
+                </code>{" "}
+                using active official policies, the matching transaction, and
+                any register entries for that ID. Unknown transaction IDs return{" "}
+                <code className="font-mono text-[11px]">request_info</code> /{" "}
+                <code className="font-mono text-[11px]">MISSING_DETAIL</code>.
+              </p>
+            </div>
+          ) : (
+            <>
           {/* Policy */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <h3 className="mb-4 text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -409,6 +517,8 @@ export function NewCasePage() {
               </div>
             )}
           </div>
+            </>
+          )}
         </div>
 
         {/* Customer message & live backend claim highlighting */}
