@@ -55,7 +55,17 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
   });
 
-  const payload: unknown = await response.json();
+  const rawText = await response.text();
+  let payload: unknown = null;
+  try {
+    payload = rawText ? JSON.parse(rawText) : null;
+  } catch {
+    throw new ApiError(
+      response.status,
+      `HTTP_${response.status}`,
+      ["Server returned a non-JSON response."],
+    );
+  }
 
   if (!response.ok) {
     const errPayload = payload as ApiErrorPayload;

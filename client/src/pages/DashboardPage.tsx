@@ -179,18 +179,6 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {statsData && statsData.demoCount === undefined && (
-        <div
-          role="alert"
-          className="rounded-2xl border border-amber-400/60 bg-amber-500/15 px-5 py-3 text-xs font-semibold text-amber-900 dark:text-[#f5c56b]"
-        >
-          Stale backend detected on port 3001: demo/live separation and
-          automation routes require restarting{" "}
-          <code className="font-mono">npm start</code> so the latest server code
-          loads.
-        </div>
-      )}
-
       {/* KPI tiles with top-left icon boxes */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {kpis.map((kpi, idx) => (
