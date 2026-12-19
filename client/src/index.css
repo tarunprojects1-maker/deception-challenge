@@ -6,116 +6,143 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+:root {
+  --dd-bg: #f8f9fc;
+  --dd-text: #24283b;
+  --dd-muted: #656b7e;
+  --dd-btn-primary-bg: #292d42;
+  --dd-btn-primary-text: #ffffff;
+  --dd-glass-bg: rgba(255, 255, 255, 0.62);
+  --dd-glass-shadow: 0 10px 36px rgba(35, 40, 65, 0.08);
+  --dd-input-bg: rgba(255, 255, 255, 0.7);
+  --dd-input-focus-shadow: inset 0 0 0 2px rgba(41, 45, 66, 0.22), 0 0 16px rgba(139, 92, 246, 0.14);
+  --dd-divider: rgba(36, 40, 59, 0.08);
+  --dd-icon-bg: rgba(41, 45, 66, 0.06);
+  --dd-nav-active-bg: rgba(41, 45, 66, 0.09);
+  --dd-nav-active-text: #24283b;
+  --dd-blob-1: #c9c4f5;
+  --dd-blob-1-opacity: 0.4;
+  --dd-blob-2: #f28b7b;
+  --dd-blob-2-opacity: 0.36;
+
+  /* Decision badge colors (light) */
+  --dd-approve-text: #16865c;
+  --dd-approve-bg: #e8f6ef;
+  --dd-reject-text: #c84b4b;
+  --dd-reject-bg: #fff0ef;
+  --dd-request-text: #a96b0b;
+  --dd-request-bg: #fff5df;
+  --dd-escalate-text: #7651b5;
+  --dd-escalate-bg: #f1ebfb;
+}
+
+html.dark {
+  --dd-bg: #0b1020;
+  --dd-text: #e8eaf3;
+  --dd-muted: #9aa1b8;
+  --dd-btn-primary-bg: #e8eaf3;
+  --dd-btn-primary-text: #0b1020;
+  --dd-glass-bg: rgba(255, 255, 255, 0.06);
+  --dd-glass-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+  --dd-input-bg: rgba(255, 255, 255, 0.08);
+  --dd-input-focus-shadow: inset 0 0 0 2px rgba(232, 234, 243, 0.3), 0 0 18px rgba(99, 102, 241, 0.22);
+  --dd-divider: rgba(232, 234, 243, 0.09);
+  --dd-icon-bg: rgba(255, 255, 255, 0.08);
+  --dd-nav-active-bg: rgba(255, 255, 255, 0.12);
+  --dd-nav-active-text: #e8eaf3;
+  --dd-blob-1: #1e2a5a;
+  --dd-blob-1-opacity: 0.38;
+  --dd-blob-2: #3b2a5f;
+  --dd-blob-2-opacity: 0.34;
+
+  /* Decision badge colors (dark) */
+  --dd-approve-text: #5fd3a0;
+  --dd-approve-bg: rgba(95, 211, 160, 0.14);
+  --dd-reject-text: #ff8a8a;
+  --dd-reject-bg: rgba(255, 138, 138, 0.14);
+  --dd-request-text: #f5c56b;
+  --dd-request-bg: rgba(245, 197, 107, 0.14);
+  --dd-escalate-text: #b99bff;
+  --dd-escalate-bg: rgba(185, 155, 255, 0.14);
+}
+
 html,
 body,
 #root {
   min-height: 100%;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--dd-bg);
+  color: var(--dd-text);
+  transition: background-color 220ms ease, color 220ms ease;
 }
 
-html.dark,
-html.dark body,
-html.dark #root {
-  background-color: #020617;
-  color: #f1f5f9;
+.dd-text-primary {
+  color: var(--dd-text);
 }
 
-/* Full-screen static fallback gradient behind drifting blobs */
-.dd-bg-base {
-  background: linear-gradient(
-    135deg,
-    rgba(59, 130, 246, 0.08) 0%,
-    rgba(139, 92, 246, 0.06) 50%,
-    rgba(20, 184, 166, 0.08) 100%
-  );
+.dd-text-muted {
+  color: var(--dd-muted);
 }
 
-.dark .dd-bg-base {
-  background: linear-gradient(
-    135deg,
-    rgba(37, 99, 235, 0.14) 0%,
-    rgba(124, 58, 237, 0.11) 50%,
-    rgba(13, 148, 136, 0.12) 100%
-  );
+/* Blurred drifting background blobs */
+.dd-bg-layer {
+  background-color: var(--dd-bg);
+  transition: background-color 220ms ease;
 }
 
 .dd-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(88px);
+  filter: blur(76px);
   will-change: transform;
   pointer-events: none;
 }
 
-.dd-blob-blue {
+.dd-blob-one {
   width: 38rem;
   height: 38rem;
   top: -10rem;
   left: -8rem;
-  background: #3b82f6;
-  opacity: 0.13;
+  background: var(--dd-blob-1);
+  opacity: var(--dd-blob-1-opacity);
 }
 
-.dd-blob-violet {
-  width: 34rem;
-  height: 34rem;
-  top: 22%;
-  right: -9rem;
-  background: #8b5cf6;
-  opacity: 0.12;
-}
-
-.dd-blob-teal {
+.dd-blob-two {
   width: 36rem;
   height: 36rem;
-  bottom: -11rem;
-  left: 28%;
-  background: #14b8a6;
-  opacity: 0.11;
+  bottom: -10rem;
+  right: -8rem;
+  background: var(--dd-blob-2);
+  opacity: var(--dd-blob-2-opacity);
 }
 
-@keyframes dd-drift-blue {
+@keyframes dd-drift-one {
   0%,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(8vw, 10vh, 0) scale(1.08);
+    transform: translate3d(60px, 50px, 0) scale(1.06);
   }
 }
 
-@keyframes dd-drift-violet {
+@keyframes dd-drift-two {
   0%,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(-9vw, 8vh, 0) scale(1.06);
-  }
-}
-
-@keyframes dd-drift-teal {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(6vw, -9vh, 0) scale(1.09);
+    transform: translate3d(-65px, -45px, 0) scale(1.07);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .dd-blob-blue {
-    animation: dd-drift-blue 44s ease-in-out infinite;
+  .dd-blob-one {
+    animation: dd-drift-one 30s ease-in-out infinite;
   }
-  .dd-blob-violet {
-    animation: dd-drift-violet 52s ease-in-out infinite;
-  }
-  .dd-blob-teal {
-    animation: dd-drift-teal 58s ease-in-out infinite;
+  .dd-blob-two {
+    animation: dd-drift-two 36s ease-in-out infinite;
   }
 }
 
@@ -125,19 +152,173 @@ html.dark #root {
   }
 }
 
-/* Glass cards: translucent white in light mode, dark translucent in dark mode */
+/* Borderless glass panel token (applies to .dd-glass / .dd-panel and white cards) */
 .dd-glass,
+.dd-panel,
 .rounded-2xl.bg-white {
-  background-color: rgba(255, 255, 255, 0.7);
+  background-color: var(--dd-glass-bg);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: var(--dd-glass-shadow);
+  border-radius: 18px;
+  border: none;
+}
+
+.dark .dd-glass,
+.dark .dd-panel,
+.dark .rounded-2xl.bg-white {
+  background-color: var(--dd-glass-bg);
+  box-shadow: var(--dd-glass-shadow);
+  border: none;
+}
+
+/* Icon box (42px, radius 13px) */
+.dd-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background-color: var(--dd-icon-bg);
+  color: var(--dd-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dd-icon-box-sm {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background-color: var(--dd-icon-bg);
+  color: var(--dd-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Active sidebar pill */
+.dd-nav-active-pill {
+  background-color: var(--dd-nav-active-bg);
+}
+
+/* Buttons */
+.dd-btn-primary {
+  background-color: var(--dd-btn-primary-bg);
+  color: var(--dd-btn-primary-text);
+  border-radius: 10px;
+  border: none;
+  box-shadow: 0 6px 18px rgba(35, 40, 65, 0.14);
+}
+
+.dark .dd-btn-primary {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.dd-btn-secondary {
+  background-color: var(--dd-glass-bg);
+  color: var(--dd-muted);
+  border-radius: 10px;
+  border: 1px solid var(--dd-divider);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
-.dark .dd-glass,
-.dark .rounded-2xl.bg-white {
-  background-color: rgba(15, 23, 42, 0.72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+.dd-btn-secondary:hover {
+  color: var(--dd-text);
+}
+
+/* Borderless glass inputs across both themes */
+main input[type="text"],
+main input[type="number"],
+main input[type="search"],
+main input[type="date"],
+main input[type="password"],
+main select,
+main textarea,
+.dd-input {
+  background-color: var(--dd-input-bg);
+  color: var(--dd-text);
+  border-radius: 12px;
+  border: none;
+  outline: none;
+  transition: box-shadow 180ms ease, background-color 180ms ease;
+}
+
+main input[type="text"]:focus,
+main input[type="number"]:focus,
+main input[type="search"]:focus,
+main input[type="date"]:focus,
+main input[type="password"]:focus,
+main select:focus,
+main textarea:focus,
+.dd-input:focus {
+  box-shadow: var(--dd-input-focus-shadow);
+}
+
+main select option {
+  background-color: #ffffff;
+  color: #24283b;
+}
+
+html.dark main select option {
+  background-color: #0b1020;
+  color: #e8eaf3;
+}
+
+/* Tables: thin row separators, no heavy borders */
+main table thead tr {
+  background-color: transparent;
+  border-bottom: 1px solid var(--dd-divider);
+}
+
+main table tbody tr {
+  border-top: 1px solid var(--dd-divider);
+  border-bottom: none;
+}
+
+main table tbody tr:first-child {
+  border-top: none;
+}
+
+/* Decision & status badges */
+.dd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  padding: 7px 11px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  line-height: 1;
+  border: none;
+}
+
+.dd-badge-lg {
+  padding: 10px 16px;
+  font-size: 0.9375rem;
+}
+
+.dd-badge-approve {
+  color: var(--dd-approve-text);
+  background-color: var(--dd-approve-bg);
+}
+
+.dd-badge-reject {
+  color: var(--dd-reject-text);
+  background-color: var(--dd-reject-bg);
+}
+
+.dd-badge-request_info {
+  color: var(--dd-request-text);
+  background-color: var(--dd-request-bg);
+}
+
+.dd-badge-escalate {
+  color: var(--dd-escalate-text);
+  background-color: var(--dd-escalate-bg);
 }
 
 /* Borderless login glass card, feature tiles, and inputs */
@@ -187,4 +368,18 @@ html.dark #root {
 
 .dark .dd-login-input:focus {
   box-shadow: inset 0 0 0 2px rgba(201, 196, 245, 0.45), 0 0 20px rgba(139, 92, 246, 0.25);
+}
+
+/* Override Tailwind border colors on glass cards to stay borderless & subtle */
+main .rounded-2xl {
+  border-color: transparent;
+}
+main .rounded-xl.border {
+  border-color: var(--dd-divider);
+}
+main .border-b {
+  border-color: var(--dd-divider);
+}
+main .divide-y > :not(:first-child) {
+  border-color: var(--dd-divider);
 }

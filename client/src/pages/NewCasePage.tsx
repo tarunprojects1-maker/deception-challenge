@@ -185,10 +185,10 @@ export function NewCasePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
             New case
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="dd-text-muted mt-1 text-sm">
             Submit structured records and a customer message to evaluate and
             store a new refund case.
           </p>
@@ -197,15 +197,13 @@ export function NewCasePage() {
         <div
           role="group"
           aria-label="Case data source"
-          className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+          className="dd-panel inline-flex gap-1 p-1"
         >
           <MotionButton
             type="button"
             onClick={() => setSourceMode("manual")}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              sourceMode === "manual"
-                ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+            className={`px-3.5 py-1.5 text-xs font-semibold transition ${
+              sourceMode === "manual" ? "dd-btn-primary" : "dd-text-muted"
             }`}
           >
             Manual input
@@ -213,10 +211,8 @@ export function NewCasePage() {
           <MotionButton
             type="button"
             onClick={() => setSourceMode("library")}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-              sourceMode === "library"
-                ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+            className={`px-3.5 py-1.5 text-xs font-semibold transition ${
+              sourceMode === "library" ? "dd-btn-primary" : "dd-text-muted"
             }`}
           >
             From data library
@@ -592,7 +588,7 @@ export function NewCasePage() {
           <MotionButton
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
+            className="dd-btn-primary px-6 py-2.5 text-sm font-bold transition disabled:opacity-60"
           >
             {submitting ? "Submitting..." : "Submit and analyze case"}
           </MotionButton>

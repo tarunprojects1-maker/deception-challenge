@@ -160,10 +160,10 @@ export function DataLibraryPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
           Data library
         </h2>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        <p className="dd-text-muted mt-1 text-sm">
           Import validated policy, transaction, and exception-register CSV files
           to evaluate cases against stored records.
         </p>
@@ -214,7 +214,7 @@ export function DataLibraryPage() {
             type="button"
             onClick={handleUpload}
             disabled={uploading}
-            className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
+            className="dd-btn-primary px-5 py-2.5 text-xs font-bold transition disabled:opacity-60"
           >
             {uploading ? "Validating & importing..." : "Upload and import CSV"}
           </MotionButton>

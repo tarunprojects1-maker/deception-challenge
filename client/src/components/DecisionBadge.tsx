@@ -8,34 +8,11 @@ interface DecisionBadgeProps {
   compact?: boolean;
 }
 
-const DECISION_STYLES: Record<
-  Decision,
-  { badge: string; label: string; dot: string }
-> = {
-  approve: {
-    badge:
-      "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800",
-    label: "APPROVE",
-    dot: "bg-emerald-500",
-  },
-  reject: {
-    badge:
-      "bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800",
-    label: "REJECT",
-    dot: "bg-rose-500",
-  },
-  request_info: {
-    badge:
-      "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800",
-    label: "REQUEST INFO",
-    dot: "bg-amber-500",
-  },
-  escalate: {
-    badge:
-      "bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/60 dark:text-purple-200 dark:border-purple-800",
-    label: "ESCALATE",
-    dot: "bg-purple-500",
-  },
+const DECISION_LABELS: Record<Decision, string> = {
+  approve: "APPROVE",
+  reject: "REJECT",
+  request_info: "REQUEST INFO",
+  escalate: "ESCALATE",
 };
 
 export function DecisionBadge({
@@ -44,20 +21,15 @@ export function DecisionBadge({
   reasonCode,
   compact = false,
 }: DecisionBadgeProps) {
-  const style = DECISION_STYLES[decision];
   const prefersReducedMotion = useReducedMotion();
 
   return (
-    <div
-      className={`rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 ${
-        compact ? "p-5" : "p-6"
-      }`}
-    >
+    <div className={`dd-panel ${compact ? "p-5" : "p-6"}`}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <h2 className="dd-text-muted text-xs font-semibold uppercase tracking-wider">
           Decision Outcome
         </h2>
-        <span className="rounded-full bg-slate-100 px-3 py-1 font-mono text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+        <span className="dd-text-muted rounded-full bg-black/5 px-3 py-1 font-mono text-xs font-semibold dark:bg-white/10">
           {caseId}
         </span>
       </div>
@@ -76,19 +48,18 @@ export function DecisionBadge({
               ? { duration: 0 }
               : { duration: 0.45, times: [0, 0.55, 1], ease: "easeOut" }
           }
-          className={`inline-flex items-center gap-3 rounded-2xl border font-bold tracking-tight ${
-            compact ? "px-4 py-2 text-xl" : "px-5 py-3 text-2xl"
-          } ${style.badge}`}
+          className={`dd-badge dd-badge-${decision} ${compact ? "" : "dd-badge-lg"}`}
         >
-          <span className={`h-3.5 w-3.5 rounded-full ${style.dot}`} />
-          <span>{style.label}</span>
+          <span
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: "currentColor" }}
+          />
+          <span>{DECISION_LABELS[decision]}</span>
         </motion.div>
 
-        <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-          <span className="font-medium text-slate-500 dark:text-slate-400">
-            Reason code:
-          </span>
-          <code className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-100">
+        <div className="dd-text-muted flex items-center gap-2 text-sm">
+          <span className="font-medium">Reason code:</span>
+          <code className="dd-text-primary rounded-lg bg-black/5 px-2.5 py-1 font-mono text-xs font-semibold dark:bg-white/10">
             {reasonCode}
           </code>
         </div>

@@ -42,10 +42,10 @@ export function QueuePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
           Review queue
         </h2>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        <p className="dd-text-muted mt-1 text-sm">
           Cases awaiting more information or escalated due to conflicting
           records.
         </p>
@@ -96,7 +96,7 @@ export function QueuePage() {
 
               <Link
                 to={`/cases/${encodeURIComponent(item.id)}`}
-                className="shrink-0 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-95"
+                className="dd-btn-primary shrink-0 px-4 py-2 text-xs font-bold transition hover:-translate-y-0.5 active:scale-[0.98]"
               >
                 Open
               </Link>

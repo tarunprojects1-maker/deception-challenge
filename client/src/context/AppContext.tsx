@@ -43,7 +43,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const nextIdRef = useRef(1);
 
   // Keep dark mode synced on <html> so the entire viewport, overscroll, and cards switch theme.
-  // Held strictly in React state (no localStorage or sessionStorage).
+  // Held strictly in React state.
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
   }, [darkMode]);

@@ -60,10 +60,10 @@ export function AuditLogPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
           Audit log
         </h2>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        <p className="dd-text-muted mt-1 text-sm">
           Chronological record of seeded cases, new evaluations, and reviewer
           overrides.
         </p>

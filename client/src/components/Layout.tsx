@@ -8,14 +8,98 @@ import { Logo } from "./Logo";
 import { MotionButton } from "./MotionButton";
 import { ToastHost } from "./ToastHost";
 
-const NAV_ITEMS = [
-  { to: "/", label: "Dashboard", end: true },
-  { to: "/new", label: "New case", end: false },
-  { to: "/batch", label: "Batch checking", end: false },
-  { to: "/queue", label: "Queue", end: false },
-  { to: "/lab", label: "Paired lab", end: false },
-  { to: "/library", label: "Data library", end: false },
-  { to: "/audit", label: "Audit log", end: false },
+interface NavItem {
+  to: string;
+  label: string;
+  end: boolean;
+  icon: ReactNode;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  {
+    to: "/",
+    label: "Dashboard",
+    end: true,
+    icon: (
+      <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      </svg>
+    ),
+  },
+  {
+    to: "/new",
+    label: "New case",
+    end: false,
+    icon: (
+      <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    ),
+  },
+  {
+    to: "/batch",
+    label: "Batch checking",
+    end: false,
+    icon: (
+      <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <path d="M9 15l2 2 4-4" />
+      </svg>
+    ),
+  },
+  {
+    to: "/queue",
+    label: "Queue",
+    end: false,
+    icon: (
+      <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <line x1="8" y1="6" x2="21" y2="6" />
+        <line x1="8" y1="12" x2="21" y2="12" />
+        <line x1="8" y1="18" x2="21" y2="18" />
+        <line x1="3" y1="6" x2="3.01" y2="6" />
+        <line x1="3" y1="12" x2="3.01" y2="12" />
+        <line x1="3" y1="18" x2="3.01" y2="18" />
+      </svg>
+    ),
+  },
+  {
+    to: "/lab",
+    label: "Paired lab",
+    end: false,
+    icon: (
+      <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="8" height="16" rx="1.5" />
+        <rect x="13" y="4" width="8" height="16" rx="1.5" />
+      </svg>
+    ),
+  },
+  {
+    to: "/library",
+    label: "Data library",
+    end: false,
+    icon: (
+      <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <ellipse cx="12" cy="5" rx="9" ry="3" />
+        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+      </svg>
+    ),
+  },
+  {
+    to: "/audit",
+    label: "Audit log",
+    end: false,
+    icon: (
+      <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <polyline points="12 7 12 12 15.5 14" />
+      </svg>
+    ),
+  },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -48,114 +132,113 @@ export function Layout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className={darkMode ? "dark" : ""}>
-      <div className="relative min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
-        <AnimatedBackground />
+    <div className="relative min-h-screen transition-colors">
+      <AnimatedBackground />
 
-        <div className="relative z-10 flex min-h-screen flex-col md:flex-row">
-          {/* Sidebar (desktop md+) / Top bar (mobile <768px) */}
-          <aside className="dd-glass z-20 w-full shrink-0 border-b border-slate-200/80 dark:border-slate-800/80 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:flex-col md:border-b-0 md:border-r">
-            <div className="flex items-center justify-between gap-3 px-4 py-4 md:block md:px-5 md:py-6">
-              <Logo subtitle="Deception Challenge" />
+      <div className="relative z-10 flex min-h-screen flex-col md:flex-row">
+        {/* Glass Sidebar (desktop md+) / Top bar (mobile <768px) */}
+        <aside className="dd-panel z-20 m-3 mb-0 w-auto shrink-0 md:sticky md:top-4 md:m-4 md:flex md:h-[calc(100vh-2rem)] md:w-[272px] md:flex-col">
+          <div className="flex items-center justify-between gap-3 px-4 py-4 md:block md:px-5 md:py-5">
+            <Logo subtitle="Deception Challenge" />
 
-              <MotionButton
-                type="button"
-                onClick={toggleDarkMode}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 md:hidden"
-                aria-pressed={darkMode}
-              >
-                {darkMode ? "Light" : "Dark"}
-              </MotionButton>
-            </div>
-
-            <nav
-              aria-label="Primary navigation"
-              className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:gap-1.5 md:overflow-visible md:px-4 md:pb-0"
+            <MotionButton
+              type="button"
+              onClick={toggleDarkMode}
+              className="dd-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold md:hidden"
+              aria-pressed={darkMode}
             >
-              {NAV_ITEMS.map((item) => {
-                const isActive = item.end
-                  ? location.pathname === item.to
-                  : location.pathname.startsWith(item.to);
+              {darkMode ? "Light mode" : "Dark mode"}
+            </MotionButton>
+          </div>
 
-                return (
-                  <motion.div
-                    key={item.to}
-                    whileHover={prefersReducedMotion ? undefined : { scale: 1.02 }}
-                    transition={{ type: "spring", stiffness: 450, damping: 30 }}
-                    className="relative"
+          <nav
+            aria-label="Primary navigation"
+            className="flex gap-1.5 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:gap-1.5 md:overflow-visible md:px-3.5 md:pb-0"
+          >
+            {NAV_ITEMS.map((item) => {
+              const isActive = item.end
+                ? location.pathname === item.to
+                : location.pathname.startsWith(item.to);
+
+              return (
+                <motion.div
+                  key={item.to}
+                  whileHover={prefersReducedMotion ? undefined : { scale: 1.015 }}
+                  transition={{ type: "spring", stiffness: 450, damping: 30 }}
+                  className="relative"
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="sidebar-active-indicator"
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 380, damping: 32 }
+                      }
+                      className="dd-nav-active-pill absolute inset-0 rounded-[15px]"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    className={`relative z-10 flex items-center gap-3 whitespace-nowrap rounded-[15px] px-2 py-1.5 text-xs font-semibold transition-colors ${
+                      isActive ? "dd-text-primary" : "dd-text-muted"
+                    }`}
                   >
-                    {isActive && (
-                      <motion.span
-                        layoutId="sidebar-active-indicator"
-                        transition={
-                          prefersReducedMotion
-                            ? { duration: 0 }
-                            : { type: "spring", stiffness: 380, damping: 32 }
-                        }
-                        className="absolute inset-0 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 shadow-sm"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <NavLink
-                      to={item.to}
-                      end={item.end}
-                      className={`relative z-10 block whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
-                        isActive
-                          ? "text-white"
-                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-                      }`}
-                    >
-                      {item.label}
-                    </NavLink>
-                  </motion.div>
-                );
-              })}
-            </nav>
+                    <span className="dd-icon-box">{item.icon}</span>
+                    <span>{item.label}</span>
+                  </NavLink>
+                </motion.div>
+              );
+            })}
+          </nav>
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-4 py-3 dark:border-slate-800 md:flex-col md:items-stretch md:gap-2.5 md:p-4">
-              {username && (
-                <div className="hidden rounded-lg bg-slate-100 px-3 py-1.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300 md:block">
-                  Signed in as{" "}
-                  <span className="font-mono font-semibold">{username}</span>
-                </div>
-              )}
+          <div className="flex flex-wrap items-center gap-2 px-4 py-3 md:flex-col md:items-stretch md:gap-2 md:p-4">
+            {username && (
+              <div className="dd-text-muted hidden rounded-xl bg-black/5 px-3 py-1.5 text-[11px] font-medium dark:bg-white/10 md:block">
+                Signed in as{" "}
+                <span className="dd-text-primary font-mono font-semibold">
+                  {username}
+                </span>
+              </div>
+            )}
 
-              <MotionButton
-                type="button"
-                onClick={handleSeed}
-                disabled={seeding}
-                className="rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-60 dark:border-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-900/70"
-              >
-                {seeding ? "Loading..." : "Load seed data"}
-              </MotionButton>
+            <MotionButton
+              type="button"
+              onClick={handleSeed}
+              disabled={seeding}
+              className="dd-btn-secondary px-3.5 py-2 text-xs font-semibold disabled:opacity-60"
+            >
+              {seeding ? "Loading..." : "Load seed data"}
+            </MotionButton>
 
-              <MotionButton
-                type="button"
-                onClick={toggleDarkMode}
-                className="hidden items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 md:inline-flex"
-                aria-pressed={darkMode}
-              >
-                {darkMode ? "Light mode" : "Dark mode"}
-              </MotionButton>
+            <MotionButton
+              type="button"
+              onClick={toggleDarkMode}
+              className="dd-btn-secondary hidden items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold md:inline-flex"
+              aria-pressed={darkMode}
+            >
+              {darkMode ? "Light mode" : "Dark mode"}
+            </MotionButton>
 
-              <MotionButton
-                type="button"
-                onClick={signOut}
-                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-200"
-              >
-                Sign out
-              </MotionButton>
-            </div>
-          </aside>
+            <MotionButton
+              type="button"
+              onClick={signOut}
+              className="dd-btn-secondary px-3.5 py-2 text-xs font-semibold"
+            >
+              Sign out
+            </MotionButton>
+          </div>
+        </aside>
 
-          {/* Main Content */}
-          <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-            <div className="mx-auto max-w-6xl">{children}</div>
-          </main>
-        </div>
-
-        <ToastHost />
+        {/* Main Content */}
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="mx-auto max-w-6xl">{children}</div>
+        </main>
       </div>
+
+      <ToastHost />
     </div>
   );
 }

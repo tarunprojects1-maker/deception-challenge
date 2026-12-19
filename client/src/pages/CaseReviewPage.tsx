@@ -132,7 +132,7 @@ export function CaseReviewPage() {
             Back to dashboard
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-2.5">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
               Case {item.id}
             </h2>
             <StatusChip status={item.status} />
@@ -161,25 +161,25 @@ export function CaseReviewPage() {
           />
         </div>
 
-        <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/90 to-violet-50/70 p-6 shadow-sm dark:border-indigo-900 dark:from-indigo-950/50 dark:to-violet-950/40 lg:col-span-7">
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+        <div className="dd-panel p-6 lg:col-span-7">
+          <div className="dd-text-muted mb-2 text-xs font-bold uppercase tracking-wider">
             Decisive factor
           </div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          <h3 className="dd-text-primary text-base font-bold">
             {item.decisiveFactor.factor}
           </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+          <p className="dd-text-muted mt-2 text-sm leading-relaxed">
             {item.decisiveFactor.detail}
           </p>
           {item.decisiveFactor.recordIds.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="dd-text-muted text-[11px] font-medium">
                 Cited IDs:
               </span>
               {item.decisiveFactor.recordIds.map((rid) => (
                 <code
                   key={rid}
-                  className="rounded-lg border border-indigo-200 bg-white px-2 py-0.5 font-mono text-xs font-semibold text-indigo-800 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-200"
+                  className="dd-text-primary rounded-lg bg-black/5 px-2 py-0.5 font-mono text-xs font-semibold dark:bg-white/10"
                 >
                   {rid}
                 </code>
@@ -449,7 +449,7 @@ export function CaseReviewPage() {
               <MotionButton
                 type="submit"
                 disabled={submitting}
-                className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
+                className="dd-btn-primary w-full px-4 py-2.5 text-xs font-bold transition disabled:opacity-60"
               >
                 {submitting ? "Saving override..." : "Submit override"}
               </MotionButton>

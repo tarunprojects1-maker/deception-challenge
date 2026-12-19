@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { fetchCases, fetchDailySummary, fetchStats } from "../api";
@@ -15,12 +15,12 @@ import type {
 const DECISION_BAR_META: Array<{
   key: Decision;
   label: string;
-  color: string;
+  barVar: string;
 }> = [
-  { key: "approve", label: "Approve", color: "bg-emerald-500" },
-  { key: "reject", label: "Reject", color: "bg-rose-500" },
-  { key: "request_info", label: "Request info", color: "bg-amber-500" },
-  { key: "escalate", label: "Escalate", color: "bg-purple-500" },
+  { key: "approve", label: "Approve", barVar: "var(--dd-approve-text)" },
+  { key: "reject", label: "Reject", barVar: "var(--dd-reject-text)" },
+  { key: "request_info", label: "Request info", barVar: "var(--dd-request-text)" },
+  { key: "escalate", label: "Escalate", barVar: "var(--dd-escalate-text)" },
 ];
 
 export function DashboardPage() {
@@ -72,36 +72,65 @@ export function DashboardPage() {
     };
   }, [dataVersion, pushToast]);
 
-  const kpis = [
+  const kpis: Array<{ label: string; value: number; icon: ReactNode }> = [
     {
       label: "Total cases",
       value: statsData?.total ?? 0,
-      accent: "from-indigo-500 to-violet-500",
+      icon: (
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <path d="M8 12h8M8 8h8M8 16h5" />
+        </svg>
+      ),
     },
     {
       label: "Approved",
       value: statsData?.byStatus.approved ?? 0,
-      accent: "from-emerald-500 to-teal-500",
+      icon: (
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 6L9 17l-5-5" />
+        </svg>
+      ),
     },
     {
       label: "Rejected",
       value: statsData?.byStatus.rejected ?? 0,
-      accent: "from-rose-500 to-red-500",
+      icon: (
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      ),
     },
     {
       label: "Awaiting info",
       value: statsData?.byStatus.awaiting_info ?? 0,
-      accent: "from-amber-500 to-orange-500",
+      icon: (
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+      ),
     },
     {
       label: "Escalated",
       value: statsData?.byStatus.escalated ?? 0,
-      accent: "from-purple-500 to-fuchsia-500",
+      icon: (
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
+      ),
     },
     {
       label: "Overridden",
       value: statsData?.byStatus.overridden ?? 0,
-      accent: "from-sky-500 to-indigo-500",
+      icon: (
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+        </svg>
+      ),
     },
   ];
 
@@ -111,67 +140,72 @@ export function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
             Dashboard
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="dd-text-muted mt-1 text-sm">
             Overview of refund cases, verified outcomes, and recent activity.
           </p>
         </div>
 
         <Link
           to="/new"
-          className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-95"
+          className="dd-btn-primary inline-flex items-center px-5 py-2.5 text-xs font-bold transition hover:-translate-y-0.5 active:scale-[0.98]"
         >
           New case
         </Link>
       </div>
 
-      {/* KPI cards */}
+      {/* KPI tiles with top-left icon boxes */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {kpis.map((kpi, idx) => (
           <motion.div
             key={kpi.label}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={
               prefersReducedMotion
                 ? { duration: 0 }
-                : { duration: 0.28, delay: idx * 0.06 }
+                : { duration: 0.25, delay: idx * 0.05 }
             }
-            className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+            className="dd-panel p-4"
           >
-            <div className={`h-1 w-full bg-gradient-to-r ${kpi.accent}`} />
-            <div className="p-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {kpi.label}
-              </div>
-              <div className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                <CountUp value={kpi.value} />
-              </div>
+            <div className="dd-icon-box-sm mb-3">{kpi.icon}</div>
+            <div className="dd-text-muted text-[10px] font-bold uppercase tracking-wider">
+              {kpi.label}
+            </div>
+            <div className="dd-text-primary mt-1.5 text-2xl font-extrabold tracking-tight">
+              <CountUp value={kpi.value} />
             </div>
           </motion.div>
         ))}
       </div>
 
       {/* Today's summary */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <motion.section
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={
+          prefersReducedMotion ? { duration: 0 } : { duration: 0.28, delay: 0.1 }
+        }
+        className="dd-panel p-6"
+      >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="dd-text-primary text-sm font-bold">
               Today's summary
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="dd-text-muted text-xs">
               Counts for cases created on {summaryDate} (UTC).
             </p>
           </div>
-          <label className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+          <label className="dd-text-muted flex items-center gap-2 text-xs font-medium">
             <span>Date</span>
             <input
               type="date"
               value={summaryDate}
               onChange={(e) => setSummaryDate(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="dd-input px-3 py-1.5 font-mono text-xs"
             />
           </label>
         </div>
@@ -192,12 +226,12 @@ export function DashboardPage() {
           ].map((tile) => (
             <div
               key={tile.label}
-              className="rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-3 dark:border-slate-800 dark:bg-slate-800/40"
+              className="rounded-xl bg-black/[0.03] px-3.5 py-3 dark:bg-white/[0.04]"
             >
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="dd-text-muted text-[10px] font-bold uppercase tracking-wider">
                 {tile.label}
               </div>
-              <div className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+              <div className="dd-text-primary mt-1 text-lg font-extrabold">
                 {tile.value}
               </div>
             </div>
@@ -206,7 +240,7 @@ export function DashboardPage() {
 
         {dailySummary && dailySummary.actionNeeded.length > 0 && (
           <div className="mt-4">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="dd-text-muted mb-2 text-[11px] font-bold uppercase tracking-wider">
               Awaiting info or escalated ({dailySummary.actionNeeded.length})
             </div>
             <div className="flex flex-wrap gap-2">
@@ -214,9 +248,9 @@ export function DashboardPage() {
                 <Link
                   key={item.id}
                   to={`/cases/${encodeURIComponent(item.id)}`}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs transition hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-800/60"
+                  className="inline-flex items-center gap-2 rounded-xl bg-black/[0.04] px-3 py-1.5 text-xs transition hover:bg-black/[0.07] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
                 >
-                  <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                  <span className="dd-text-primary font-mono font-semibold">
                     {item.id}
                   </span>
                   <StatusChip status={item.status} />
@@ -225,70 +259,80 @@ export function DashboardPage() {
             </div>
           </div>
         )}
-      </section>
+      </motion.section>
 
       {/* Decision distribution bar chart */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <motion.section
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={
+          prefersReducedMotion ? { duration: 0 } : { duration: 0.28, delay: 0.15 }
+        }
+        className="dd-panel p-6"
+      >
         <div className="mb-4 flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="dd-text-primary text-sm font-bold">
             Decision distribution
           </h3>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="dd-text-muted text-xs">
             {totalDecisions} total engine outcomes
           </span>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           {DECISION_BAR_META.map((bar) => {
             const count = statsData?.byDecision[bar.key] ?? 0;
             const pct =
               totalDecisions > 0 ? Math.round((count / totalDecisions) * 100) : 0;
 
             return (
-              <div key={bar.key} className="space-y-1">
+              <div key={bar.key} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-700 dark:text-slate-200">
+                  <span className="dd-text-primary font-semibold">
                     {bar.label}
                   </span>
-                  <span className="font-mono text-slate-500 dark:text-slate-400">
+                  <span className="dd-text-muted font-mono">
                     {count} ({pct}%)
                   </span>
                 </div>
-                <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                <div className="h-3 w-full overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
                   <motion.div
-                    initial={{ width: 0 }}
+                    initial={prefersReducedMotion ? false : { width: 0 }}
                     animate={{ width: `${pct}%` }}
-                    transition={{ duration: 0.55, ease: "easeOut" }}
-                    className={`h-full rounded-full ${bar.color}`}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.55, ease: "easeOut" }
+                    }
+                    className="h-full rounded-full"
+                    style={{ backgroundColor: bar.barVar }}
                   />
                 </div>
               </div>
             );
           })}
         </div>
-      </section>
+      </motion.section>
 
       {/* Recent cases */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            Recent cases
-          </h3>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <h3 className="dd-text-primary text-sm font-bold">Recent cases</h3>
+          <span className="dd-text-muted text-xs">
             Showing {recentCases.length} most recent
           </span>
         </div>
 
         {loading ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+          <div className="dd-panel dd-text-muted p-8 text-center text-sm">
             Loading cases...
           </div>
         ) : recentCases.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900">
-            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+          <div className="dd-panel p-8 text-center">
+            <p className="dd-text-primary text-sm font-semibold">
               No cases in the store yet.
             </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="dd-text-muted mt-1 text-xs">
               Use <span className="font-semibold">Load seed data</span> in the
               sidebar or create a new case.
             </p>
@@ -298,34 +342,34 @@ export function DashboardPage() {
             {recentCases.map((item, idx) => (
               <motion.div
                 key={item.id}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={
                   prefersReducedMotion
                     ? { duration: 0 }
-                    : { duration: 0.25, delay: Math.min(idx * 0.06, 0.42) }
+                    : { duration: 0.25, delay: Math.min(idx * 0.05, 0.4) }
                 }
               >
                 <Link
                   to={`/cases/${encodeURIComponent(item.id)}`}
-                  className="block h-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+                  className="dd-panel block h-full p-4 transition hover:-translate-y-0.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                    <span className="dd-text-primary font-mono text-xs font-bold">
                       {item.id}
                     </span>
                     <StatusChip status={item.status} />
                   </div>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
                     <DecisionChip decision={item.result.decision} />
-                    <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                    <span className="dd-text-muted font-mono text-[10px]">
                       {item.result.reasonCode}
                     </span>
                   </div>
-                  <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  <p className="dd-text-muted mt-2.5 line-clamp-2 text-xs leading-relaxed">
                     {item.decisiveFactor.factor}
                   </p>
-                  <div className="mt-3 text-[11px] text-slate-400 dark:text-slate-500">
+                  <div className="dd-text-muted mt-3 font-mono text-[11px] opacity-80">
                     {item.input.requestDate}
                   </div>
                 </Link>
