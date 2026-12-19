@@ -3,6 +3,8 @@ import { NavLink, useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { seedData } from "../api";
 import { useAppContext } from "../context/AppContext";
+import { AnimatedBackground } from "./AnimatedBackground";
+import { Logo } from "./Logo";
 import { MotionButton } from "./MotionButton";
 import { ToastHost } from "./ToastHost";
 
@@ -47,24 +49,14 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className={darkMode ? "dark" : ""}>
-      <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
-        <div className="flex min-h-screen flex-col md:flex-row">
+      <div className="relative min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+        <AnimatedBackground />
+
+        <div className="relative z-10 flex min-h-screen flex-col md:flex-row">
           {/* Sidebar (desktop md+) / Top bar (mobile <768px) */}
-          <aside className="z-10 w-full shrink-0 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:flex-col md:border-b-0 md:border-r">
+          <aside className="dd-glass z-20 w-full shrink-0 border-b border-slate-200/80 dark:border-slate-800/80 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:flex-col md:border-b-0 md:border-r">
             <div className="flex items-center justify-between gap-3 px-4 py-4 md:block md:px-5 md:py-6">
-              <div>
-                <div className="flex items-center gap-2.5">
-                  <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-sm" />
-                  <div>
-                    <h1 className="text-base font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
-                      Decision Desk
-                    </h1>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Deception Challenge
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <Logo subtitle="Deception Challenge" />
 
               <MotionButton
                 type="button"

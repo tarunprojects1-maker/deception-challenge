@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ApiError } from "../api";
+import { AnimatedBackground } from "../components/AnimatedBackground";
+import { Logo } from "../components/Logo";
 import { MotionButton } from "../components/MotionButton";
 import { useAppContext } from "../context/AppContext";
 
@@ -37,15 +39,12 @@ export function LoginPage() {
   return (
     <div className={darkMode ? "dark" : ""}>
       <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-slate-50 px-4 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
-        <div
-          className="dd-animated-bg pointer-events-none fixed inset-0"
-          aria-hidden="true"
-        />
+        <AnimatedBackground />
 
         <MotionButton
           type="button"
           onClick={toggleDarkMode}
-          className="fixed right-4 top-4 z-10 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="fixed right-4 top-4 z-10 rounded-xl border border-slate-200 bg-white/80 px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-md transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-800"
           aria-pressed={darkMode}
         >
           {darkMode ? "Light mode" : "Dark mode"}
@@ -57,18 +56,10 @@ export function LoginPage() {
           transition={
             prefersReducedMotion ? { duration: 0 } : { duration: 0.3 }
           }
-          className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white/95 p-8 shadow-sm backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95"
+          className="dd-glass relative z-10 w-full max-w-md rounded-2xl border border-slate-200/80 p-8 shadow-sm dark:border-slate-800/80"
         >
-          <div className="mb-6 flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-sm" />
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Decision Desk
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Reviewer sign in required
-              </p>
-            </div>
+          <div className="mb-6">
+            <Logo subtitle="Reviewer sign in required" size="lg" />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">

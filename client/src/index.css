@@ -12,33 +12,130 @@ body,
   min-height: 100%;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  background-color: #f8fafc;
+  color: #0f172a;
 }
 
-@keyframes dd-gradient-shift {
-  0% {
-    background-position: 0% 50%;
+html.dark,
+html.dark body,
+html.dark #root {
+  background-color: #020617;
+  color: #f1f5f9;
+}
+
+/* Full-screen static fallback gradient behind drifting blobs */
+.dd-bg-base {
+  background: linear-gradient(
+    135deg,
+    rgba(59, 130, 246, 0.08) 0%,
+    rgba(139, 92, 246, 0.06) 50%,
+    rgba(20, 184, 166, 0.08) 100%
+  );
+}
+
+.dark .dd-bg-base {
+  background: linear-gradient(
+    135deg,
+    rgba(37, 99, 235, 0.14) 0%,
+    rgba(124, 58, 237, 0.11) 50%,
+    rgba(13, 148, 136, 0.12) 100%
+  );
+}
+
+.dd-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(88px);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.dd-blob-blue {
+  width: 38rem;
+  height: 38rem;
+  top: -10rem;
+  left: -8rem;
+  background: #3b82f6;
+  opacity: 0.13;
+}
+
+.dd-blob-violet {
+  width: 34rem;
+  height: 34rem;
+  top: 22%;
+  right: -9rem;
+  background: #8b5cf6;
+  opacity: 0.12;
+}
+
+.dd-blob-teal {
+  width: 36rem;
+  height: 36rem;
+  bottom: -11rem;
+  left: 28%;
+  background: #14b8a6;
+  opacity: 0.11;
+}
+
+@keyframes dd-drift-blue {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
+    transform: translate3d(8vw, 10vh, 0) scale(1.08);
   }
 }
 
-.dd-animated-bg {
-  background: linear-gradient(
-    120deg,
-    rgba(99, 102, 241, 0.08),
-    rgba(139, 92, 246, 0.07),
-    rgba(56, 189, 248, 0.07),
-    rgba(99, 102, 241, 0.08)
-  );
-  background-size: 300% 300%;
+@keyframes dd-drift-violet {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-9vw, 8vh, 0) scale(1.06);
+  }
+}
+
+@keyframes dd-drift-teal {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6vw, -9vh, 0) scale(1.09);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .dd-animated-bg {
-    animation: dd-gradient-shift 16s ease-in-out infinite;
+  .dd-blob-blue {
+    animation: dd-drift-blue 44s ease-in-out infinite;
   }
+  .dd-blob-violet {
+    animation: dd-drift-violet 52s ease-in-out infinite;
+  }
+  .dd-blob-teal {
+    animation: dd-drift-teal 58s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-blob {
+    animation: none;
+  }
+}
+
+/* Glass cards: translucent white in light mode, dark translucent in dark mode */
+.dd-glass,
+.rounded-2xl.bg-white {
+  background-color: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.dark .dd-glass,
+.dark .rounded-2xl.bg-white {
+  background-color: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }

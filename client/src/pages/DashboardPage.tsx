@@ -108,12 +108,7 @@ export function DashboardPage() {
   const totalDecisions = statsData?.total || 0;
 
   return (
-    <div className="relative space-y-6">
-      <div
-        className="dd-animated-bg pointer-events-none fixed inset-0 -z-0"
-        aria-hidden="true"
-      />
-      <div className="relative z-10 space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -339,7 +334,6 @@ export function DashboardPage() {
           </div>
         )}
       </section>
-      </div>
     </div>
   );
 }
