@@ -215,6 +215,100 @@ export function removeDemoCases(): {
   return { removedCases, removedAudit };
 }
 
+export function deleteCase(id: string): boolean {
+  const data = readStore();
+  const index = data.cases.findIndex((c) => c.id === id);
+  if (index === -1) {
+    return false;
+  }
+  const removed = data.cases[index];
+  const keptCases = data.cases.filter((c) => c.id !== id);
+  const keptAudit = data.audit.filter((a) => a.caseId !== id);
+  const updatedBatches = data.batches.map((b) =>
+    b.caseIds.includes(id)
+      ? { ...b, caseIds: b.caseIds.filter((cid) => cid !== id) }
+      : b,
+  );
+  const now = new Date().toISOString();
+  keptAudit.push({
+    id: `AUD-${Date.now()}-${auditCounter++}`,
+    at: now,
+    caseId: id,
+    event: "case_deleted",
+    source: removed.source === "demo" ? "demo" : "live",
+    detail: `Deleted case ${id}.`,
+  });
+  writeStore({
+    ...data,
+    cases: keptCases,
+    audit: keptAudit,
+    batches: updatedBatches,
+  });
+  return true;
+}
+
+export function deleteBatch(id: string): {
+  deleted: boolean;
+  removedCases: number;
+} {
+  const data = readStore();
+  const batch = data.batches.find((b) => b.id === id);
+  if (!batch) {
+    return { deleted: false, removedCases: 0 };
+  }
+  const caseIdSet = new Set(batch.caseIds);
+  const keptCases = data.cases.filter(
+    (c) => !caseIdSet.has(c.id) && c.batchId !== id,
+  );
+  const removedCases = data.cases.length - keptCases.length;
+  const keptBatches = data.batches.filter((b) => b.id !== id);
+  const keptAudit = data.audit.filter(
+    (a) => a.caseId !== id && !caseIdSet.has(a.caseId),
+  );
+  keptAudit.push({
+    id: `AUD-${Date.now()}-${auditCounter++}`,
+    at: new Date().toISOString(),
+    caseId: id,
+    event: "batch_deleted",
+    source: "live",
+    detail: `Deleted batch ${id} (${batch.fileName}) and ${removedCases} associated case(s).`,
+  });
+  writeStore({
+    ...data,
+    cases: keptCases,
+    batches: keptBatches,
+    audit: keptAudit,
+  });
+  return { deleted: true, removedCases };
+}
+
+export function removeLiveCases(): {
+  removedCases: number;
+  removedBatches: number;
+  removedAudit: number;
+} {
+  const data = readStore();
+  const liveIds = new Set(data.cases.filter((c) => !isDemoCase(c)).map((c) => c.id));
+  const keptCases = data.cases.filter(isDemoCase);
+  const demoIds = new Set(keptCases.map((c) => c.id));
+  const keptBatches = data.batches.filter((b) =>
+    b.caseIds.some((id) => demoIds.has(id)),
+  );
+  const keptAudit = data.audit.filter(
+    (a) => !liveIds.has(a.caseId) && (demoIds.has(a.caseId) || a.source === "demo"),
+  );
+  const removedCases = data.cases.length - keptCases.length;
+  const removedBatches = data.batches.length - keptBatches.length;
+  const removedAudit = data.audit.length - keptAudit.length;
+  writeStore({
+    ...data,
+    cases: keptCases,
+    batches: keptBatches,
+    audit: keptAudit,
+  });
+  return { removedCases, removedBatches, removedAudit };
+}
+
 export function listCases(
   statusFilter?: CaseStatus,
   includeDemo = false,

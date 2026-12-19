@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { ApiError, fetchCase, reviewCase } from "../api";
+import { ApiError, deleteCaseById, fetchCase, reviewCase } from "../api";
 import { DecisionBadge } from "../components/DecisionBadge";
 import { EvidenceCards } from "../components/EvidenceCards";
 import { MotionButton } from "../components/MotionButton";
@@ -45,6 +45,8 @@ export function CaseReviewPage() {
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -113,6 +115,24 @@ export function CaseReviewPage() {
       }
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleDeleteCase() {
+    if (!item) return;
+    setDeleting(true);
+    try {
+      await deleteCaseById(item.id);
+      bumpDataVersion();
+      pushToast(`Deleted case ${item.id}.`, "success");
+      handleGoBack();
+    } catch (err) {
+      pushToast(
+        err instanceof Error ? err.message : "Failed to delete case.",
+        "error",
+      );
+      setDeleting(false);
+      setConfirmDelete(false);
     }
   }
 
@@ -202,11 +222,40 @@ export function CaseReviewPage() {
             )}
           </div>
         </div>
-        <div className="text-xs text-slate-500 dark:text-slate-400">
-          Request date:{" "}
-          <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
-            {item.input.requestDate}
-          </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
+            Request date:{" "}
+            <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
+              {item.input.requestDate}
+            </span>
+          </div>
+          {confirmDelete ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleDeleteCase}
+                disabled={deleting}
+                className="dd-badge dd-badge-reject cursor-pointer px-3 py-1.5 text-[11px] font-bold disabled:opacity-50"
+              >
+                {deleting ? "Deleting..." : "Confirm delete"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="dd-btn-secondary px-2.5 py-1.5 text-[11px] font-semibold"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="dd-btn-secondary px-3 py-1.5 text-[11px] font-semibold text-rose-600 hover:text-rose-700 dark:text-[#ff8a8a]"
+            >
+              Delete case
+            </button>
+          )}
         </div>
       </div>
 

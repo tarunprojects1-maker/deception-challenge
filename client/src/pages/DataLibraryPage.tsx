@@ -2,6 +2,8 @@ import { useEffect, useState, type ChangeEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ApiError,
+  clearLibraryApi,
+  clearLiveCases,
   fetchLibrary,
   fetchStats,
   importCsvs,
@@ -17,6 +19,7 @@ import type {
 } from "../types";
 
 const REMOVE_CONFIRM_PHRASE = "REMOVE DEMO DATA";
+const DELETE_LIVE_CONFIRM_PHRASE = "DELETE LIVE DATA";
 
 type FileKind = "policies" | "transactions" | "register";
 
@@ -41,6 +44,12 @@ export function DataLibraryPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmInput, setConfirmInput] = useState("");
   const [removing, setRemoving] = useState(false);
+  const [liveCount, setLiveCount] = useState(0);
+  const [confirmLiveOpen, setConfirmLiveOpen] = useState(false);
+  const [confirmLiveInput, setConfirmLiveInput] = useState("");
+  const [removingLive, setRemovingLive] = useState(false);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [clearingKind, setClearingKind] = useState<string | null>(null);
 
   const [selectedFiles, setSelectedFiles] = useState<
     Partial<Record<FileKind, { name: string; text: string }>>
@@ -60,6 +69,7 @@ export function DataLibraryPage() {
         if (!active) return;
         setLibrary(data);
         setDemoCount(stats.demoCount ?? 0);
+        setLiveCount(stats.total ?? 0);
       })
       .catch((err) => {
         if (!active) return;
@@ -118,6 +128,52 @@ export function DataLibraryPage() {
       );
     } finally {
       setRemoving(false);
+    }
+  }
+
+  async function handleClearLibrary(kind?: FileKind) {
+    setClearingKind(kind ?? "all");
+    try {
+      const updated = await clearLibraryApi(kind);
+      setLibrary(updated);
+      setConfirmClearAll(false);
+      setLastCounts(null);
+      bumpDataVersion();
+      pushToast(
+        kind ? `Cleared ${kind} from data library.` : "Cleared entire data library.",
+        "success",
+      );
+    } catch (err) {
+      pushToast(
+        err instanceof Error ? err.message : "Failed to clear library.",
+        "error",
+      );
+    } finally {
+      setClearingKind(null);
+    }
+  }
+
+  async function handleConfirmDeleteLive() {
+    if (confirmLiveInput !== DELETE_LIVE_CONFIRM_PHRASE) {
+      return;
+    }
+    setRemovingLive(true);
+    try {
+      const res = await clearLiveCases(confirmLiveInput);
+      setConfirmLiveOpen(false);
+      setConfirmLiveInput("");
+      bumpDataVersion();
+      pushToast(
+        `Deleted ${res.removedCases} live case(s) and ${res.removedBatches} batch(es).`,
+        "success",
+      );
+    } catch (err) {
+      pushToast(
+        err instanceof Error ? err.message : "Failed to delete live cases.",
+        "error",
+      );
+    } finally {
+      setRemovingLive(false);
     }
   }
 
@@ -255,8 +311,22 @@ export function DataLibraryPage() {
                     className="mt-2 block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-indigo-700 dark:text-slate-300"
                   />
                 </label>
-                <div className="mt-2 font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                  Header: {item.header}
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                    Header: {item.header}
+                  </span>
+                  {(library?.counts[item.kind] ?? 0) > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleClearLibrary(item.kind)}
+                      disabled={clearingKind === item.kind}
+                      className="text-[11px] font-semibold text-rose-600 hover:underline disabled:opacity-50 dark:text-[#ff8a8a]"
+                    >
+                      {clearingKind === item.kind
+                        ? "Clearing..."
+                        : `Clear ${item.kind} (${library?.counts[item.kind]})`}
+                    </button>
+                  )}
                 </div>
                 {chosen && (
                   <div className="mt-1.5 text-[11px] font-medium text-indigo-700 dark:text-indigo-300">
@@ -273,14 +343,46 @@ export function DataLibraryPage() {
             All-or-nothing validation: if any file contains an error, nothing is
             saved.
           </div>
-          <MotionButton
-            type="button"
-            onClick={handleUpload}
-            disabled={uploading}
-            className="dd-btn-primary px-5 py-2.5 text-xs font-bold transition disabled:opacity-60"
-          >
-            {uploading ? "Validating & importing..." : "Upload and import CSV"}
-          </MotionButton>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {((library?.counts.policies ?? 0) +
+              (library?.counts.transactions ?? 0) +
+              (library?.counts.register ?? 0)) > 0 &&
+              (confirmClearAll ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleClearLibrary()}
+                    disabled={clearingKind === "all"}
+                    className="dd-badge dd-badge-reject cursor-pointer px-3 py-2 text-xs font-bold disabled:opacity-50"
+                  >
+                    {clearingKind === "all" ? "Clearing..." : "Confirm clear all"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearAll(false)}
+                    className="dd-btn-secondary px-3 py-2 text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearAll(true)}
+                  className="dd-btn-secondary px-4 py-2 text-xs font-semibold text-rose-600 dark:text-[#ff8a8a]"
+                >
+                  Clear library
+                </button>
+              ))}
+            <MotionButton
+              type="button"
+              onClick={handleUpload}
+              disabled={uploading}
+              className="dd-btn-primary px-5 py-2.5 text-xs font-bold transition disabled:opacity-60"
+            >
+              {uploading ? "Validating & importing..." : "Upload and import CSV"}
+            </MotionButton>
+          </div>
         </div>
 
         {lastCounts && (
@@ -537,6 +639,31 @@ export function DataLibraryPage() {
                   </>
                 )}
               </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200/60 p-5 dark:border-white/10">
+                <div className="max-w-lg text-xs">
+                  <div className="dd-text-primary font-semibold">
+                    Delete all live cases ({liveCount} live case
+                    {liveCount === 1 ? "" : "s"})
+                  </div>
+                  <p className="dd-text-muted mt-1">
+                    Permanently deletes all uploaded and manually created live
+                    cases, batches, and their audit entries. Demo cases and this
+                    library are kept unless cleared separately.
+                  </p>
+                </div>
+                <MotionButton
+                  type="button"
+                  onClick={() => {
+                    setConfirmLiveInput("");
+                    setConfirmLiveOpen(true);
+                  }}
+                  disabled={liveCount === 0}
+                  className="dd-badge dd-badge-reject cursor-pointer px-4 py-2.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Delete all live cases
+                </MotionButton>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -611,6 +738,85 @@ export function DataLibraryPage() {
                   className="dd-badge dd-badge-reject cursor-pointer px-4 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {removing ? "Removing..." : "Confirm remove"}
+                </MotionButton>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Confirm delete all live cases dialog */}
+      <AnimatePresence>
+        {confirmLiveOpen && (
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-live-title"
+          >
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="dd-panel w-full max-w-md space-y-4 p-6"
+            >
+              <div>
+                <h3
+                  id="delete-live-title"
+                  className="dd-text-primary text-lg font-extrabold"
+                >
+                  Delete all live cases
+                </h3>
+                <p className="dd-text-muted mt-1.5 text-xs leading-relaxed">
+                  This will permanently remove{" "}
+                  <span className="dd-text-primary font-bold">
+                    {liveCount} live case{liveCount === 1 ? "" : "s"}
+                  </span>
+                  , their batches, and matching audit entries. Demo cases are
+                  not affected.
+                </p>
+              </div>
+
+              <label className="dd-text-muted block text-xs font-semibold">
+                Type{" "}
+                <code className="dd-text-primary rounded bg-black/10 px-1.5 py-0.5 font-mono dark:bg-white/10">
+                  {DELETE_LIVE_CONFIRM_PHRASE}
+                </code>{" "}
+                to confirm
+                <input
+                  type="text"
+                  value={confirmLiveInput}
+                  onChange={(e) => setConfirmLiveInput(e.target.value)}
+                  placeholder={DELETE_LIVE_CONFIRM_PHRASE}
+                  autoFocus
+                  className="dd-input mt-2 w-full px-3.5 py-2 font-mono text-xs"
+                />
+              </label>
+
+              <div className="flex items-center justify-end gap-2.5">
+                <MotionButton
+                  type="button"
+                  onClick={() => {
+                    setConfirmLiveOpen(false);
+                    setConfirmLiveInput("");
+                  }}
+                  className="dd-btn-secondary px-4 py-2 text-xs font-semibold"
+                >
+                  Cancel
+                </MotionButton>
+                <MotionButton
+                  type="button"
+                  onClick={handleConfirmDeleteLive}
+                  disabled={
+                    confirmLiveInput !== DELETE_LIVE_CONFIRM_PHRASE ||
+                    removingLive
+                  }
+                  className="dd-badge dd-badge-reject cursor-pointer px-4 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {removingLive ? "Deleting..." : "Confirm delete"}
                 </MotionButton>
               </div>
             </motion.div>

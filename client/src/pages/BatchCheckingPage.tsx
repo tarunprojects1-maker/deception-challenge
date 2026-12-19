@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ApiError,
+  deleteBatchById,
   downloadBatchExportCsv,
   fetchBatch,
   fetchBatches,
@@ -47,6 +48,8 @@ export function BatchCheckingPage() {
   const [results, setResults] = useState<StoredCase[]>([]);
   const [decisionFilter, setDecisionFilter] = useState<"all" | Decision>("all");
   const [batches, setBatches] = useState<BatchRecord[]>([]);
+  const [confirmBatchId, setConfirmBatchId] = useState<string | null>(null);
+  const [deletingBatchId, setDeletingBatchId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -110,6 +113,31 @@ export function BatchCheckingPage() {
       pushToast("Batch upload failed.", "error");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleDeleteBatch(id: string) {
+    setDeletingBatchId(id);
+    try {
+      const res = await deleteBatchById(id);
+      if (activeBatch?.id === id) {
+        setActiveBatch(null);
+        setErrors([]);
+        setResults([]);
+      }
+      setConfirmBatchId(null);
+      bumpDataVersion();
+      pushToast(
+        `Deleted batch ${id} and ${res.removedCases} case(s).`,
+        "success",
+      );
+    } catch (err) {
+      pushToast(
+        err instanceof Error ? err.message : "Failed to delete batch.",
+        "error",
+      );
+    } finally {
+      setDeletingBatchId(null);
     }
   }
 
@@ -422,13 +450,42 @@ export function BatchCheckingPage() {
                     ({b.fileName}) · {b.validCount} valid, {b.errorCount} errors
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleOpenBatch(b.id)}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                >
-                  Open
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenBatch(b.id)}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    Open
+                  </button>
+                  {confirmBatchId === b.id ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteBatch(b.id)}
+                        disabled={deletingBatchId === b.id}
+                        className="dd-badge dd-badge-reject cursor-pointer px-2.5 py-1 text-[11px] font-bold disabled:opacity-50"
+                      >
+                        {deletingBatchId === b.id ? "Deleting..." : "Confirm"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmBatchId(null)}
+                        className="dd-btn-secondary px-2 py-1 text-[11px] font-semibold"
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmBatchId(b.id)}
+                      className="rounded-lg px-2.5 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-[#ff8a8a]"
+                    >
+                      Delete
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

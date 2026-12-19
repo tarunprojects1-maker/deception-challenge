@@ -274,6 +274,20 @@ export function stopInboxWatcher(): void {
   }
 }
 
+export function deleteOutboxFile(fileName: string): boolean {
+  ensureInboxDirs();
+  const safeName = path.basename(fileName);
+  if (!safeName || safeName !== fileName || safeName.startsWith(".")) {
+    return false;
+  }
+  const fullPath = path.join(activeOutboxDir, safeName);
+  if (!fs.existsSync(fullPath)) {
+    return false;
+  }
+  fs.unlinkSync(fullPath);
+  return true;
+}
+
 export function getInboxStatus(): InboxStatus {
   return {
     running: watcherTimer !== null,

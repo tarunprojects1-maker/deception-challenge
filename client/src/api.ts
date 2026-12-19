@@ -284,3 +284,52 @@ export function runSelfTest(): Promise<SelfTestReport> {
     method: "POST",
   });
 }
+
+export function deleteCaseById(
+  id: string,
+): Promise<{ deleted: boolean; id: string }> {
+  return requestJson<{ deleted: boolean; id: string }>(
+    `/api/cases/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function deleteBatchById(
+  id: string,
+): Promise<{ deleted: boolean; removedCases: number }> {
+  return requestJson<{ deleted: boolean; removedCases: number }>(
+    `/api/batches/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function clearLibraryApi(
+  kind?: "policies" | "transactions" | "register",
+): Promise<LibraryResponse> {
+  const query = kind ? `?kind=${kind}` : "";
+  return requestJson<LibraryResponse>(`/api/library${query}`, {
+    method: "DELETE",
+  });
+}
+
+export function clearLiveCases(
+  confirm: string,
+): Promise<{ removedCases: number; removedBatches: number; removedAudit: number }> {
+  return requestJson<{
+    removedCases: number;
+    removedBatches: number;
+    removedAudit: number;
+  }>("/api/cases/clear-live", {
+    method: "POST",
+    body: JSON.stringify({ confirm }),
+  });
+}
+
+export function deleteOutboxFileApi(
+  fileName: string,
+): Promise<{ deleted: boolean; fileName: string }> {
+  return requestJson<{ deleted: boolean; fileName: string }>(
+    `/api/automation/outbox/${encodeURIComponent(fileName)}`,
+    { method: "DELETE" },
+  );
+}

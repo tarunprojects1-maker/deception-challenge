@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
+  deleteOutboxFileApi,
   fetchInboxStatus,
   fetchStats,
   runInboxNow,
@@ -99,6 +100,23 @@ export function AutomationPage() {
       );
     } finally {
       setRunningInbox(false);
+    }
+  }
+
+  async function handleDeleteOutbox(fileName: string) {
+    try {
+      await deleteOutboxFileApi(fileName);
+      setInbox((prev) =>
+        prev
+          ? { ...prev, outboxFiles: prev.outboxFiles.filter((f) => f !== fileName) }
+          : prev,
+      );
+      pushToast(`Deleted outbox file ${fileName}.`, "success");
+    } catch (err) {
+      pushToast(
+        err instanceof Error ? err.message : "Failed to delete file.",
+        "error",
+      );
     }
   }
 
@@ -271,10 +289,20 @@ export function AutomationPage() {
                 Processed result CSVs will appear here automatically.
               </p>
             ) : (
-              <ul className="max-h-36 space-y-1 overflow-y-auto font-mono text-xs">
+              <ul className="max-h-36 space-y-1.5 overflow-y-auto font-mono text-xs">
                 {inbox.outboxFiles.map((file) => (
-                  <li key={file} className="dd-text-primary truncate">
-                    {file}
+                  <li
+                    key={file}
+                    className="flex items-center justify-between gap-2"
+                  >
+                    <span className="dd-text-primary truncate">{file}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteOutbox(file)}
+                      className="shrink-0 font-sans text-[11px] font-semibold text-rose-600 hover:underline dark:text-[#ff8a8a]"
+                    >
+                      Delete
+                    </button>
                   </li>
                 ))}
               </ul>

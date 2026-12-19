@@ -43,12 +43,14 @@ import {
 import { extractClaims } from "./claims";
 import { decide } from "./engine";
 import {
+  clearLibrary,
   getLibrary,
   parseCsv,
   replaceLibrary,
   type CsvRowError,
 } from "./importer";
 import {
+  deleteOutboxFile,
   getInboxStatus,
   processInboxOnce,
   startInboxWatcher,
@@ -65,6 +67,8 @@ import {
   CASE_STATUSES,
   appendAudit,
   countDemoCases,
+  deleteBatch,
+  deleteCase,
   getBatch,
   getCase,
   getCasesByIds,
@@ -73,6 +77,7 @@ import {
   listBatches,
   listCases,
   removeDemoCases,
+  removeLiveCases,
   saveBatch,
   saveCase,
   stats,
@@ -115,6 +120,10 @@ const BatchBodySchema = z.object({
 
 const RemoveDemoBodySchema = z.object({
   confirm: z.literal("REMOVE DEMO DATA"),
+});
+
+const ClearLiveBodySchema = z.object({
+  confirm: z.literal("DELETE LIVE DATA"),
 });
 
 const SUMMARY_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -488,6 +497,16 @@ export function createApp(options: AppOptions = {}) {
     res.status(200).send(csv);
   });
 
+  app.delete("/api/batches/:id", (req: Request, res: Response) => {
+    const id = String(req.params.id);
+    const result = deleteBatch(id);
+    if (!result.deleted) {
+      res.status(404).json({ error: "NOT_FOUND" });
+      return;
+    }
+    res.status(200).json(result);
+  });
+
   app.get("/api/summary", (req: Request, res: Response) => {
     const dateParam = req.query.date;
     let date: string | undefined;
@@ -588,6 +607,31 @@ export function createApp(options: AppOptions = {}) {
     });
   });
 
+  app.delete("/api/library", (req: Request, res: Response) => {
+    const kind = req.query.kind;
+    let saved;
+    if (kind === "policies" || kind === "transactions" || kind === "register") {
+      const current = getLibrary();
+      saved = replaceLibrary({
+        policies: kind === "policies" ? [] : current.policies,
+        transactions: kind === "transactions" ? [] : current.transactions,
+        register: kind === "register" ? [] : current.register,
+      });
+    } else {
+      saved = clearLibrary();
+    }
+    res.status(200).json({
+      counts: {
+        policies: saved.policies.length,
+        transactions: saved.transactions.length,
+        register: saved.register.length,
+      },
+      policies: saved.policies,
+      transactions: saved.transactions,
+      register: saved.register,
+    });
+  });
+
   app.get("/api/cases", (req: Request, res: Response) => {
     const includeDemo = shouldIncludeDemo(req);
     const statusParam = req.query.status;
@@ -621,6 +665,29 @@ export function createApp(options: AppOptions = {}) {
       return;
     }
     res.status(200).json(enrichCase(found));
+  });
+
+  app.delete("/api/cases/:id", (req: Request, res: Response) => {
+    const id = String(req.params.id);
+    const deleted = deleteCase(id);
+    if (!deleted) {
+      res.status(404).json({ error: "NOT_FOUND" });
+      return;
+    }
+    res.status(200).json({ deleted: true, id });
+  });
+
+  app.post("/api/cases/clear-live", (req: Request, res: Response) => {
+    const parsed = ClearLiveBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "CONFIRMATION_REQUIRED",
+        message: 'Must send { confirm: "DELETE LIVE DATA" } exactly.',
+      });
+      return;
+    }
+    const removed = removeLiveCases();
+    res.status(200).json(removed);
   });
 
   app.post("/api/cases/:id/review", (req: Request, res: Response) => {
@@ -693,6 +760,16 @@ export function createApp(options: AppOptions = {}) {
 
   app.post("/api/automation/self-test", (_req: Request, res: Response) => {
     res.status(200).json(runSelfTestSuite(runDecision));
+  });
+
+  app.delete("/api/automation/outbox/:fileName", (req: Request, res: Response) => {
+    const fileName = String(req.params.fileName);
+    const deleted = deleteOutboxFile(fileName);
+    if (!deleted) {
+      res.status(404).json({ error: "NOT_FOUND" });
+      return;
+    }
+    res.status(200).json({ deleted: true, fileName });
   });
 
   app.post("/api/seed", (_req: Request, res: Response) => {
