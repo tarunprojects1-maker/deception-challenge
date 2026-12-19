@@ -161,7 +161,9 @@ export function NewCasePage() {
 
       bumpDataVersion();
       pushToast(`Case ${saved.id} created and analyzed.`, "success");
-      navigate(`/cases/${encodeURIComponent(saved.id)}`);
+      navigate(`/cases/${encodeURIComponent(saved.id)}`, {
+        state: { from: "/new", fromLabel: "New case" },
+      });
     } catch (err) {
       if (err instanceof ApiError) {
         setErrorMessage(err.message);

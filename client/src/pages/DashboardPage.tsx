@@ -55,7 +55,6 @@ export function DashboardPage() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     Promise.all([fetchStats(includeDemo), fetchCases(undefined, includeDemo)])
       .then(([s, list]) => {
         if (!active) return;
@@ -162,6 +161,13 @@ export function DashboardPage() {
               className="rounded border-slate-400"
             />
             <span>Show demo data</span>
+            {statsData && (
+              <span className="dd-text-muted font-mono text-[10px] font-semibold">
+                {includeDemo
+                  ? `${Math.max(0, statsData.total - (statsData.demoCount ?? 0))} + ${statsData.demoCount ?? 0} = ${statsData.total}`
+                  : `${statsData.total} live`}
+              </span>
+            )}
           </label>
 
           <Link

@@ -19,7 +19,6 @@ export function QueuePage() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     Promise.all([
       fetchCases("awaiting_info", includeDemo),
       fetchCases("escalated", includeDemo),

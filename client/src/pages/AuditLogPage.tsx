@@ -17,7 +17,6 @@ export function AuditLogPage() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     fetchAudit(includeDemo)
       .then((list) => {
         if (active) setEntries(list);

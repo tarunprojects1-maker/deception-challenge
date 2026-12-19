@@ -81,6 +81,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setDataVersion((prev) => prev + 1);
   }, []);
 
+  // Auto-refresh live data when the browser tab regains focus (no manual reload needed).
+  useEffect(() => {
+    if (authState !== "authenticated") return;
+    const onFocus = () => {
+      setDataVersion((prev) => prev + 1);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        setDataVersion((prev) => prev + 1);
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [authState]);
+
   const dismissToast = useCallback((id: number) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);

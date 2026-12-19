@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ApiError, fetchCase, reviewCase } from "../api";
 import { DecisionBadge } from "../components/DecisionBadge";
@@ -17,8 +17,23 @@ import type { StoredCase } from "../types";
 
 export function CaseReviewPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { dataVersion, bumpDataVersion, pushToast } = useAppContext();
   const prefersReducedMotion = useReducedMotion();
+
+  const navState = location.state as { from?: string; fromLabel?: string } | null;
+  function handleGoBack() {
+    if (navState?.from) {
+      navigate(navState.from);
+      return;
+    }
+    if (window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    navigate("/");
+  }
 
   const [item, setItem] = useState<StoredCase | null>(null);
   const [loading, setLoading] = useState(true);
@@ -118,12 +133,26 @@ export function CaseReviewPage() {
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
           No stored case matched ID <code className="font-mono">{id}</code>.
         </p>
-        <Link
-          to="/"
-          className="mt-4 inline-flex rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white"
-        >
-          Back to dashboard
-        </Link>
+        <div className="mt-4 flex items-center justify-center gap-3">
+          <Link
+            to="/"
+            className="inline-flex rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white"
+          >
+            Back to dashboard
+          </Link>
+          <button
+            type="button"
+            onClick={handleGoBack}
+            title={navState?.fromLabel ? `Back to ${navState.fromLabel}` : "Back to previous page"}
+            aria-label={navState?.fromLabel ? `Back to ${navState.fromLabel}` : "Back to previous page"}
+            className="dd-btn-secondary inline-flex h-8 w-8 items-center justify-center rounded-xl transition hover:-translate-y-0.5 active:scale-95"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M19 12H5" />
+              <path d="M12 19l-7-7 7-7" />
+            </svg>
+          </button>
+        </div>
       </div>
     );
   }
@@ -132,12 +161,26 @@ export function CaseReviewPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link
-            to="/"
-            className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
-          >
-            Back to dashboard
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/"
+              className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              Back to dashboard
+            </Link>
+            <button
+              type="button"
+              onClick={handleGoBack}
+              title={navState?.fromLabel ? `Back to ${navState.fromLabel}` : "Back to previous page"}
+              aria-label={navState?.fromLabel ? `Back to ${navState.fromLabel}` : "Back to previous page"}
+              className="dd-btn-secondary inline-flex h-7 w-7 items-center justify-center rounded-lg transition hover:-translate-y-0.5 active:scale-95"
+            >
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M19 12H5" />
+                <path d="M12 19l-7-7 7-7" />
+              </svg>
+            </button>
+          </div>
           <div className="mt-1 flex flex-wrap items-center gap-2.5">
             <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
               Case {item.id}
