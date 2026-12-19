@@ -134,36 +134,44 @@ export function LoginPage() {
           {darkMode ? "Light mode" : "Dark mode"}
         </MotionButton>
 
-        <div className="relative z-10 flex w-full max-w-2xl flex-col items-center">
-          {/* Title: DECISION DESK with per-letter fade-in (40 ms apart), keeping words intact */}
+        <div className="relative z-10 flex w-full max-w-5xl flex-col items-center">
+          {/* Title: larger DECISION DESK with per-letter fade-in + passing light wave */}
           <h1
-            className="flex flex-wrap items-center justify-center gap-x-[0.55em] text-center text-3xl font-extrabold uppercase tracking-[0.2em] text-[#1E2A44] dark:text-slate-100 sm:text-4xl md:text-5xl md:tracking-[0.24em]"
+            className="flex flex-wrap items-center justify-center gap-x-[0.55em] text-center text-4xl font-extrabold uppercase tracking-[0.14em] text-[#1E2A44] dark:text-slate-100 sm:text-5xl md:text-6xl lg:text-7xl md:tracking-[0.2em]"
             aria-label={TITLE_TEXT}
           >
             {TITLE_TEXT.split(" ").map((word, wIdx) => {
               const offset = wIdx === 0 ? 0 : TITLE_TEXT.indexOf(" ") + 1;
               return (
                 <span key={word} className="inline-flex whitespace-nowrap">
-                  {word.split("").map((char, cIdx) => (
-                    <motion.span
-                      key={cIdx}
-                      aria-hidden="true"
-                      initial={prefersReducedMotion ? false : { opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={
-                        prefersReducedMotion
-                          ? { duration: 0 }
-                          : {
-                              duration: 0.28,
-                              delay: (offset + cIdx) * 0.04,
-                              ease: "easeOut",
-                            }
-                      }
-                      className="inline-block"
-                    >
-                      {char}
-                    </motion.span>
-                  ))}
+                  {word.split("").map((char, cIdx) => {
+                    const letterIndex = offset + cIdx;
+                    return (
+                      <motion.span
+                        key={cIdx}
+                        aria-hidden="true"
+                        initial={prefersReducedMotion ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : {
+                                duration: 0.28,
+                                delay: letterIndex * 0.04,
+                                ease: "easeOut",
+                              }
+                        }
+                        style={
+                          prefersReducedMotion
+                            ? undefined
+                            : { animationDelay: `${0.7 + letterIndex * 0.09}s` }
+                        }
+                        className="dd-title-letter inline-block"
+                      >
+                        {char}
+                      </motion.span>
+                    );
+                  })}
                 </span>
               );
             })}
