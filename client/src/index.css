@@ -546,3 +546,222 @@ html.dark main table tbody tr {
     color: #f1f5f9;
   }
 }
+
+/* ============================================================
+   App-wide passing light effect on buttons, bars, nav pill,
+   badges, login glass tiles, and page headings
+   ============================================================ */
+@keyframes dd-light-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  42% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+/* Primary & secondary buttons + login submit button */
+.dd-btn-primary,
+.dd-btn-secondary,
+.dd-header-primary-btn,
+.dd-badge-lg,
+.dd-signed-in-bar,
+.dd-login-tile:not(.fixed),
+.dd-login-card,
+button[type="submit"],
+main .h-3 > div {
+  position: relative;
+  overflow: hidden;
+}
+
+.dd-login-tile.fixed {
+  overflow: hidden;
+}
+
+.dd-btn-primary::after,
+.dd-header-primary-btn::after,
+button[type="submit"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.36) 50%,
+    transparent 100%
+  );
+  animation: dd-light-sweep 4s ease-in-out infinite;
+}
+
+.dd-btn-secondary::after,
+.dd-signed-in-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.16) 50%,
+    transparent 100%
+  );
+  animation: dd-light-sweep 5.4s ease-in-out infinite;
+  animation-delay: 1.2s;
+}
+
+.dd-btn-primary:hover::after,
+.dd-btn-secondary:hover::after,
+.dd-header-primary-btn:hover::after,
+button[type="submit"]:hover::after {
+  animation-duration: 1.8s;
+}
+
+/* Active sidebar nav pill (preserves Framer Motion absolute positioning) */
+.dd-nav-active-pill {
+  overflow: hidden;
+}
+
+.dd-nav-active-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 100%
+  );
+  animation: dd-light-sweep 4.4s ease-in-out infinite;
+}
+
+/* Decision distribution & progress bars */
+main .h-3 > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  animation: dd-light-sweep 3.2s ease-in-out infinite;
+}
+
+/* Large decision badges */
+.dd-badge-lg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 100%
+  );
+  animation: dd-light-sweep 3.6s ease-in-out infinite;
+}
+
+/* Subtle passing light on login glass tiles & card */
+.dd-login-tile::after,
+.dd-login-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 100%
+  );
+  animation: dd-light-sweep 6.2s ease-in-out infinite;
+}
+
+.dd-login-card::after {
+  animation-delay: 1.5s;
+}
+
+/* Subtle passing shimmer on page headings (h2) */
+@keyframes dd-heading-shimmer {
+  0% {
+    background-position: 200% 50%;
+  }
+  45%,
+  100% {
+    background-position: -100% 50%;
+  }
+}
+
+main h2 {
+  background-image: linear-gradient(
+    110deg,
+    #24283b 0%,
+    #24283b 38%,
+    #6366f1 50%,
+    #24283b 62%,
+    #24283b 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: dd-heading-shimmer 4.8s ease-in-out infinite;
+}
+
+html.dark main h2 {
+  background-image: linear-gradient(
+    110deg,
+    #f4f6fb 0%,
+    #f4f6fb 38%,
+    #ffffff 50%,
+    #a5b4fc 56%,
+    #f4f6fb 64%,
+    #f4f6fb 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-btn-primary::after,
+  .dd-btn-secondary::after,
+  .dd-header-primary-btn::after,
+  .dd-nav-active-pill::after,
+  .dd-signed-in-bar::after,
+  .dd-badge-lg::after,
+  .dd-login-tile::after,
+  .dd-login-card::after,
+  button[type="submit"]::after,
+  main .h-3 > div::after {
+    animation: none;
+    display: none;
+  }
+  main h2,
+  html.dark main h2 {
+    animation: none;
+    background-image: none;
+    color: var(--dd-text) !important;
+  }
+}
