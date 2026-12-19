@@ -78,6 +78,7 @@ function validInputIdSet(input: CaseInput): Set<string> {
     ...input.policies.map((p) => p.id),
     ...input.transactions.map((t) => t.id),
     ...input.registerEntries.map((r) => r.id),
+    ...(input.registerSourceId ? [input.registerSourceId] : []),
   ]);
 }
 

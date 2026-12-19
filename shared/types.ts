@@ -35,6 +35,7 @@ export const CaseInputSchema = z.object({
   transactions: z.array(TransactionSchema),
   registerStatus: RegisterStatusSchema,
   registerEntries: z.array(RegisterEntrySchema),
+  registerSourceId: z.string().min(1).optional(),
 });
 
 export const DecisionSchema = z.enum([

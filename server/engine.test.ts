@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEMO_CASE, type CaseInput } from "../shared/types";
 import { extractClaims } from "./claims";
 import { decide } from "./engine";
+import { validateResult } from "./validate";
 
 function cloneDemo(overrides: Partial<CaseInput> = {}): CaseInput {
   return {
@@ -182,5 +183,33 @@ describe("decide engine", () => {
     expect(result.evidenceIds).toEqual(["POL-RET-14", "TX-1001", "REG-3"]);
     expect(result.trace.find((t) => t.step === 3)?.result).toBe("fail");
     expect(result.trace.find((t) => t.step === 4)?.result).toBe("decided");
+  });
+
+  it("includes registerSourceId on WINDOW_EXPIRED reject when provided and register is available", () => {
+    const withSource = cloneDemo({
+      registerSourceId: "REGISTER-MAIN",
+      registerStatus: "available",
+    });
+    const result = decide(withSource);
+
+    expect(result.decision).toBe("reject");
+    expect(result.reasonCode).toBe("WINDOW_EXPIRED");
+    expect(result.evidenceIds).toEqual([
+      "POL-RET-14",
+      "TX-1001",
+      "REGISTER-MAIN",
+    ]);
+    expect(validateResult(result, withSource).valid).toBe(true);
+  });
+
+  it("omits REGISTER-MAIN on WINDOW_EXPIRED reject when registerSourceId is absent", () => {
+    const withoutSource = cloneDemo({ registerStatus: "available" });
+    const result = decide(withoutSource);
+
+    expect(result.decision).toBe("reject");
+    expect(result.reasonCode).toBe("WINDOW_EXPIRED");
+    expect(result.evidenceIds).toEqual(["POL-RET-14", "TX-1001"]);
+    expect(result.evidenceIds).not.toContain("REGISTER-MAIN");
+    expect(validateResult(result, withoutSource).valid).toBe(true);
   });
 });

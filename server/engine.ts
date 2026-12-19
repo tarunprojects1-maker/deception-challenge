@@ -294,9 +294,13 @@ export function decide(input: CaseInput): EngineResult {
 
   // Step 4: elapsedDays > windowDays with no covering entry.
   if (elapsedDays > activePolicy.windowDays) {
-    const evidenceIds = entry
-      ? [activePolicy.id, transaction.id, entry.id]
-      : [activePolicy.id, transaction.id];
+    const evidenceIds = [activePolicy.id, transaction.id];
+    if (entry) {
+      evidenceIds.push(entry.id);
+    }
+    if (input.registerSourceId && input.registerStatus === "available") {
+      evidenceIds.push(input.registerSourceId);
+    }
 
     trace.push({
       step: 4,

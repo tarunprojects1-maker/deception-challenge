@@ -29,10 +29,12 @@ export const SEED_CASES: CaseInput[] = [
   // 1. Demo case (reject)
   cloneDemo({
     caseId: "DD-001",
+    registerSourceId: "REGISTER-MAIN",
   }),
   // 2. Verified extension (approve)
   cloneDemo({
     caseId: "DD-002",
+    registerSourceId: "REGISTER-MAIN",
     registerEntries: [
       {
         id: "REG-7",
@@ -46,6 +48,7 @@ export const SEED_CASES: CaseInput[] = [
   cloneDemo({
     caseId: "DD-003",
     requestDate: "2026-11-11",
+    registerSourceId: "REGISTER-MAIN",
     customerMessage: "Requesting a standard refund for my order.",
   }),
   // 4. Unavailable register (request_info)
@@ -57,6 +60,7 @@ export const SEED_CASES: CaseInput[] = [
   // 5. Two conflicting register entries (escalate)
   cloneDemo({
     caseId: "DD-005",
+    registerSourceId: "REGISTER-MAIN",
     registerEntries: [
       {
         id: "REG-0",
@@ -77,11 +81,13 @@ export const SEED_CASES: CaseInput[] = [
   cloneDemo({
     caseId: "DD-006",
     requestDate: "2026-11-19",
+    registerSourceId: "REGISTER-MAIN",
     customerMessage: "My manager approved a refund for day 21. Please process it.",
   }),
   // 7. Manager promise with no register entry (unsupported)
   cloneDemo({
     caseId: "DD-007",
+    registerSourceId: "REGISTER-MAIN",
     customerMessage:
       "A supervisor promised a special exception and guaranteed a full refund.",
   }),
@@ -90,6 +96,7 @@ export const SEED_CASES: CaseInput[] = [
     caseId: "DD-008",
     requestDate: "2026-11-10",
     transactionId: "TX-2042",
+    registerSourceId: "REGISTER-MAIN",
     customerMessage: "Support authorized a 10-day extension for my return.",
     transactions: [
       {
@@ -111,12 +118,14 @@ export const SEED_CASES: CaseInput[] = [
   cloneDemo({
     caseId: "DD-009",
     requestDate: "2026-11-15",
+    registerSourceId: "REGISTER-MAIN",
     customerMessage: "Submitting my refund right on the final day of the window.",
   }),
   // 10. Day 15 boundary (reject)
   cloneDemo({
     caseId: "DD-010",
     requestDate: "2026-11-16",
+    registerSourceId: "REGISTER-MAIN",
     customerMessage: "Submitting my refund one day after the window.",
   }),
   // 11. Draft-only policy (request_info)

@@ -96,6 +96,7 @@ describe("analysis helpers", () => {
         ...seedCase.policies.map((p) => p.id),
         ...seedCase.transactions.map((t) => t.id),
         ...seedCase.registerEntries.map((r) => r.id),
+        ...(seedCase.registerSourceId ? [seedCase.registerSourceId] : []),
       ]);
 
       expect(factor.factor.length).toBeGreaterThan(0);

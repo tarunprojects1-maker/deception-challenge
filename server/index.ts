@@ -279,6 +279,9 @@ export function createApp(options: AppOptions = {}) {
       transactions: matchingTransactions,
       registerStatus,
       registerEntries: matchingEntries,
+      ...(registerStatus === "available"
+        ? { registerSourceId: "REGISTER-MAIN" }
+        : {}),
     };
 
     const outcome = evaluateAndSaveCase(caseInput, runDecision);
