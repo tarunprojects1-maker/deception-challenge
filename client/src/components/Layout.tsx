@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAppContext } from "../context/AppContext";
+import { AboutButton } from "./AboutButton";
 import { AnimatedBackground } from "./AnimatedBackground";
 import { Logo } from "./Logo";
 import { MotionButton } from "./MotionButton";
@@ -212,7 +213,12 @@ export function Layout({ children }: { children: ReactNode }) {
 
         {/* Main Content */}
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="mx-auto max-w-6xl">{children}</div>
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-3 flex justify-end">
+              <AboutButton />
+            </div>
+            {children}
+          </div>
         </main>
       </div>
 

@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ApiError } from "../api";
+import { AboutButton } from "../components/AboutButton";
 import { LoginArt } from "../components/LoginArt";
 import { Logo } from "../components/Logo";
 import { MotionButton } from "../components/MotionButton";
@@ -125,14 +126,17 @@ export function LoginPage() {
       <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#F5F6FA] px-4 py-12 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
         <LoginArt />
 
-        <MotionButton
-          type="button"
-          onClick={toggleDarkMode}
-          className="dd-login-tile fixed right-4 top-4 z-20 px-3.5 py-2 text-xs font-semibold text-[#1E2A44] transition dark:text-slate-100"
-          aria-pressed={darkMode}
-        >
-          {darkMode ? "Light mode" : "Dark mode"}
-        </MotionButton>
+        <div className="fixed right-4 top-4 z-20 flex items-center gap-2">
+          <AboutButton className="dd-login-tile !rounded-[18px] text-[#1E2A44] dark:text-slate-100" />
+          <MotionButton
+            type="button"
+            onClick={toggleDarkMode}
+            className="dd-login-tile px-3.5 py-2 text-xs font-semibold text-[#1E2A44] transition dark:text-slate-100"
+            aria-pressed={darkMode}
+          >
+            {darkMode ? "Light mode" : "Dark mode"}
+          </MotionButton>
+        </div>
 
         <div className="relative z-10 flex w-full max-w-5xl flex-col items-center">
           {/* Title: larger DECISION DESK with per-letter fade-in + passing light wave */}
