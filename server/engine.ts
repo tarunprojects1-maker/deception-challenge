@@ -39,12 +39,10 @@ function uniqueIds(ids: readonly string[]): string[] {
   return Array.from(new Set(ids));
 }
 
-function findDuplicateTransactionIds(
-  transactions: readonly Transaction[],
-): string[] {
+function findDuplicateIds(items: readonly { id: string }[]): string[] {
   const counts = new Map<string, number>();
-  for (const tx of transactions) {
-    counts.set(tx.id, (counts.get(tx.id) ?? 0) + 1);
+  for (const item of items) {
+    counts.set(item.id, (counts.get(item.id) ?? 0) + 1);
   }
   const duplicates: string[] = [];
   for (const [id, count] of counts) {
@@ -99,15 +97,20 @@ export function decide(input: CaseInput): EngineResult {
   const trace: TraceStep[] = [];
   const missingFields: string[] = [];
 
-  // Step 0: Validate dates, transaction ID, duplicate transaction IDs, and active official policy.
+  // Step 0: Validate dates, transaction ID, duplicate IDs, and active official policy.
   const requestDateMs = parseUtcDateMs(input.requestDate);
   if (requestDateMs === null) {
     missingFields.push("requestDate");
   }
 
-  const duplicateTxIds = findDuplicateTransactionIds(input.transactions);
+  const duplicateTxIds = findDuplicateIds(input.transactions);
   if (duplicateTxIds.length > 0) {
     missingFields.push("uniqueTransactionId");
+  }
+
+  const duplicateEntryIds = findDuplicateIds(input.registerEntries);
+  if (duplicateEntryIds.length > 0) {
+    missingFields.push("uniqueRegisterEntryId");
   }
 
   const txId =
@@ -139,11 +142,21 @@ export function decide(input: CaseInput): EngineResult {
     }
   }
 
-  const activePolicy: Policy | undefined = input.policies.find(
+  const activePolicies: Policy[] = input.policies.filter(
     (p) => p.status === "active" && p.authority === "official",
   );
+  const activePolicy: Policy | undefined = activePolicies[0];
+  const distinctPolicyWindows = new Set(activePolicies.map((p) => p.windowDays));
+  const hasConflictingPolicies =
+    activePolicies.length >= 2 && distinctPolicyWindows.size > 1;
+  const conflictingPolicyIds = hasConflictingPolicies
+    ? uniqueIds(activePolicies.map((p) => p.id))
+    : [];
+
   if (!activePolicy) {
     missingFields.push("activeOfficialPolicy");
+  } else if (hasConflictingPolicies && conflictingPolicyIds.length < 2) {
+    missingFields.push("uniquePolicyId");
   }
 
   if (
@@ -155,6 +168,14 @@ export function decide(input: CaseInput): EngineResult {
     const reasons: string[] = [];
     if (duplicateTxIds.length > 0) {
       reasons.push(`duplicate transaction IDs: ${duplicateTxIds.join(", ")}`);
+    }
+    if (duplicateEntryIds.length > 0) {
+      reasons.push(`duplicate register entry IDs: ${duplicateEntryIds.join(", ")}`);
+    }
+    if (hasConflictingPolicies && conflictingPolicyIds.length < 2) {
+      reasons.push(
+        `conflicting active official policies share duplicate ID: ${conflictingPolicyIds.join(", ")}`,
+      );
     }
     const detail =
       reasons.length > 0
@@ -184,7 +205,9 @@ export function decide(input: CaseInput): EngineResult {
     step: 0,
     check: "validate_inputs",
     result: "pass",
-    detail: `Validated dates (elapsed ${elapsedDays} days), transaction ${transaction.id}, and active official policy ${activePolicy.id}.`,
+    detail: hasConflictingPolicies
+      ? `Validated dates (elapsed ${elapsedDays} days), transaction ${transaction.id}, and ${activePolicies.length} active official policies (${conflictingPolicyIds.join(", ")}).`
+      : `Validated dates (elapsed ${elapsedDays} days), transaction ${transaction.id}, and active official policy ${activePolicy.id}.`,
   });
 
   // Step 1: Exception register unavailable.
@@ -216,13 +239,60 @@ export function decide(input: CaseInput): EngineResult {
     detail: "Exception register is available.",
   });
 
-  // Step 2: Conflicting register entries for the transaction.
+  // Step 2: Conflicting active official policies or conflicting register entries.
   const txEntries = input.registerEntries.filter(
     (entry) => entry.transactionId === transaction.id,
   );
   const distinctExtensions = new Set(txEntries.map((entry) => entry.extensionDays));
+  const hasConflictingEntries =
+    txEntries.length >= 2 && distinctExtensions.size > 1;
 
-  if (txEntries.length >= 2 && distinctExtensions.size > 1) {
+  if (hasConflictingPolicies && hasConflictingEntries) {
+    const conflictingEntryIds = uniqueIds(txEntries.map((entry) => entry.id));
+    const allConflictIds = uniqueIds([
+      ...conflictingPolicyIds,
+      ...conflictingEntryIds,
+    ]);
+    trace.push({
+      step: 2,
+      check: "check_record_conflict",
+      result: "decided",
+      detail: `Found conflicting active official policies (${conflictingPolicyIds.join(", ")}) and conflicting register entries for ${transaction.id} (${conflictingEntryIds.join(", ")}).`,
+    });
+    addSkippedSteps(trace, 3, 2);
+
+    return buildResult({
+      caseId: input.caseId,
+      decision: "escalate",
+      reasonCode: "RECORD_CONFLICT",
+      evidenceIds: allConflictIds,
+      missingFields: [],
+      explanation: `Escalated due to conflicting active official policies (${conflictingPolicyIds.join(", ")}) and conflicting verified register entries (${conflictingEntryIds.join(", ")}) for transaction ${transaction.id}.`,
+      trace,
+    });
+  }
+
+  if (hasConflictingPolicies) {
+    trace.push({
+      step: 2,
+      check: "check_record_conflict",
+      result: "decided",
+      detail: `Found ${conflictingPolicyIds.length} conflicting active official policies: ${conflictingPolicyIds.join(", ")}.`,
+    });
+    addSkippedSteps(trace, 3, 2);
+
+    return buildResult({
+      caseId: input.caseId,
+      decision: "escalate",
+      reasonCode: "RECORD_CONFLICT",
+      evidenceIds: conflictingPolicyIds,
+      missingFields: [],
+      explanation: `Escalated due to conflicting active official policies (${conflictingPolicyIds.join(", ")}) with different return windows.`,
+      trace,
+    });
+  }
+
+  if (hasConflictingEntries) {
     const conflictingIds = uniqueIds(txEntries.map((entry) => entry.id));
     trace.push({
       step: 2,

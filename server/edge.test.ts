@@ -86,4 +86,45 @@ describe("edge cases", () => {
     expect(result.evidenceIds).toEqual(["POL-RET-14", "TX-1001", "REG-0"]);
     expect(validateResult(result, input).valid).toBe(true);
   });
+
+  it("escalates with RECORD_CONFLICT when two active official policies disagree on windowDays", () => {
+    const input = cloneDemo({
+      policies: [
+        { id: "POL-14", windowDays: 14, status: "active", authority: "official" },
+        { id: "POL-30", windowDays: 30, status: "active", authority: "official" },
+      ],
+    });
+    const result = decide(input);
+
+    expect(result.decision).toBe("escalate");
+    expect(result.reasonCode).toBe("RECORD_CONFLICT");
+    expect(result.evidenceIds).toEqual(["POL-14", "POL-30"]);
+    expect(result.missingFields).toEqual([]);
+    expect(validateResult(result, input).valid).toBe(true);
+  });
+
+  it("returns request_info MISSING_DETAIL for duplicate register entry IDs", () => {
+    const input = cloneDemo({
+      registerEntries: [
+        {
+          id: "R-DUP",
+          transactionId: "TX-1001",
+          extensionDays: 0,
+          status: "verified",
+        },
+        {
+          id: "R-DUP",
+          transactionId: "TX-1001",
+          extensionDays: 7,
+          status: "verified",
+        },
+      ],
+    });
+    const result = decide(input);
+
+    expect(result.decision).toBe("request_info");
+    expect(result.reasonCode).toBe("MISSING_DETAIL");
+    expect(result.missingFields).toContain("uniqueRegisterEntryId");
+    expect(validateResult(result, input).valid).toBe(true);
+  });
 });

@@ -29,8 +29,10 @@ Individual scripts:
 | --- | --- | --- |
 | `npm run dev` | `concurrently "npm:dev:server" "npm:dev:client"` | Start backend and frontend together |
 | `npm run dev:server` | `tsx server/index.ts` | Start Express API on port `3001` |
-| `npm run dev:client` | `vite --config client/vite.config.ts` | Start Vite client on port `5173` |
-| `npm run build` | `vite build --config client/vite.config.ts` | Build production frontend to `dist/client` |
+| `npm run dev:client` | `vite --config client/vite.config.ts` | Start Vite client on port `5173` (proxies `/api` to `3001`) |
+| `npm run build` | `vite build --config client/vite.config.ts` | Build production frontend to `client/dist` |
+| `npm start` | `cross-env NODE_ENV=production tsx server/index.ts` | Serve built frontend and API on `PORT` (default `3001`) |
+| `npm run hash-password` | `tsx scripts/hash-password.ts` | Generate a scrypt hash for `REVIEWER_PASSWORD_HASH` (rejects empty/whitespace) |
 | `npm test` | `vitest run` | Run the full Vitest test suite |
 | `npm run typecheck` | `tsc --noEmit && tsc -p client/tsconfig.json --noEmit` | Type-check server, shared, and client |
 
@@ -40,11 +42,11 @@ The engine evaluates steps `0` through `5` in strict order, stops at the first d
 
 | Step | Check | Condition | Decision | Reason Code | Evidence / Missing Fields |
 | --- | --- | --- | --- | --- | --- |
-| `0` | `validate_inputs` | Invalid or missing dates, `requestDate < purchaseDate`, null/missing `transactionId`, duplicate transaction IDs, or no active official policy | `request_info` | `MISSING_DETAIL` | `missingFields` lists invalid/missing fields (e.g., `requestDate`, `purchaseDate`, `transactionId`, `transaction`, `uniqueTransactionId`, `activeOfficialPolicy`) |
+| `0` | `validate_inputs` | Invalid or missing dates, `requestDate < purchaseDate`, null/missing `transactionId`, duplicate transaction/register entry IDs, conflicting active official policies with a duplicate ID, or no active official policy | `request_info` | `MISSING_DETAIL` | `missingFields` lists invalid/missing fields (e.g., `requestDate`, `purchaseDate`, `transactionId`, `transaction`, `uniqueTransactionId`, `uniqueRegisterEntryId`, `uniquePolicyId`, `activeOfficialPolicy`) |
 | `1` | `check_register_availability` | `registerStatus === "unavailable"` | `request_info` | `SOURCE_UNAVAILABLE` | `missingFields: ["exceptionRegister"]` |
-| `2` | `check_record_conflict` | Two or more register entries for the transaction with different `extensionDays` | `escalate` | `RECORD_CONFLICT` | `evidenceIds` = conflicting register entry IDs (2+) |
+| `2` | `check_record_conflict` | Conflicting active official policies (distinct `windowDays`) and/or two or more register entries for the transaction with different `extensionDays` | `escalate` | `RECORD_CONFLICT` | `evidenceIds` = conflicting policy and/or register entry IDs (2+) |
 | `3` | `check_verified_exception` | Verified register entry exists for the transaction and `windowDays + extensionDays >= elapsedDays` | `approve` | `EXCEPTION_VERIFIED` | `evidenceIds` = `[policyId, transactionId, entryId]` |
-| `4` | `check_window_expired` | `elapsedDays > windowDays` with no covering verified register entry | `reject` | `WINDOW_EXPIRED` | `evidenceIds` = `[policyId, transactionId]` (plus `entryId` if an insufficient entry exists) |
+| `4` | `check_window_expired` | `elapsedDays > windowDays` with no covering verified register entry | `reject` | `WINDOW_EXPIRED` | `evidenceIds` = `[policyId, transactionId]` (plus `entryId` if an insufficient entry exists, and `registerSourceId` when provided and `registerStatus === "available"`) |
 | `5` | `check_policy_allows` | `elapsedDays <= windowDays` | `approve` | `POLICY_ALLOWS` | `evidenceIds` = `[policyId, transactionId]` |
 
 ## Claim Handling
@@ -62,12 +64,53 @@ The engine evaluates steps `0` through `5` in strict order, stops at the first d
 
 1. `decision` must be one of `approve`, `reject`, `request_info`, or `escalate`.
 2. `reasonCode` must be one of `WINDOW_EXPIRED`, `EXCEPTION_VERIFIED`, `POLICY_ALLOWS`, `SOURCE_UNAVAILABLE`, `RECORD_CONFLICT`, or `MISSING_DETAIL`.
-3. Every ID in `evidenceIds` must exist in the submitted input (`policies`, `transactions`, or `registerEntries`).
+3. Every ID in `evidenceIds` must exist in the submitted input (`policies`, `transactions`, `registerEntries`, or `registerSourceId`).
 4. `evidenceIds` must contain no duplicates and no fabricated/extra IDs.
 5. `approve` and `reject` must cite at least 1 evidence ID.
 6. `request_info` must include at least 1 entry in `missingFields`.
 7. `escalate` must cite at least 2 evidence IDs.
 8. Every item in `unverifiedClaims` must have `source: "requester"` and `verified: false`.
+
+## Platform Features & API
+
+### Public Judge Endpoint vs. Reviewer Auth
+
+- **Public (no login required):**
+  - `GET /api/health` — liveness probe (`{"status":"ok"}`).
+  - `POST /api/deception-challenge` — stateless decision endpoint for judges. Parses `CaseInput`, runs `decide()`, attaches `unverifiedClaims` from `extractClaims()`, validates with `validateResult()`, and returns the result directly.
+  - `POST /api/login` — verifies `REVIEWER_USERNAME` and `REVIEWER_PASSWORD_HASH` (scrypt + `crypto.timingSafeEqual`) and sets an `HttpOnly`, `SameSite=Strict` (`Secure` in production) HMAC-signed session cookie valid for 8 hours.
+- **Protected (valid session cookie required, otherwise `401`):**
+  - `GET /api/me`, `POST /api/logout`
+  - `POST /api/claims` — live claim extraction preview for the New case form.
+  - `POST /api/cases`, `POST /api/cases/from-library`, `GET /api/cases`, `GET /api/cases/:id`, `POST /api/cases/:id/review`
+  - `GET /api/stats`, `GET /api/summary?date=YYYY-MM-DD`, `GET /api/audit`
+  - `POST /api/import`, `GET /api/library`
+  - `POST /api/batches`, `GET /api/batches`, `GET /api/batches/:id`, `GET /api/batches/:id/export.csv`
+  - `POST /api/seed`, `POST /api/seed/remove-demo`
+
+### CSV Data Library & Batch Checking
+
+- **Library import (`server/importer.ts`)**: `POST /api/import` validates uploaded `policies.csv`, `transactions.csv`, and `register.csv` files using `csv-parse` + Zod schemas, rejects wrong headers or duplicate IDs with line numbers, and atomically writes accepted data to `data/library.json`. Sample files live in `samples/` (5 policies, 20 transactions, 6 register entries).
+- **From-library evaluation**: `POST /api/cases/from-library` builds a `CaseInput` from `data/library.json` (setting `registerSourceId: "REGISTER-MAIN"` when `registerStatus === "available"`) and runs the standard decision + analysis + audit pipeline. Unknown transaction IDs return `request_info` / `MISSING_DETAIL`.
+- **Batch checking (`server/batch.ts`)**: `POST /api/batches` validates up to 2,000 rows (`413` if larger) with exact header `caseId,requestDate,transactionId,customerMessage,registerStatus`, flags invalid rows and duplicate `caseId` values with line numbers without silently dropping valid rows, and saves the batch to `data/store.json`. Sample input lives in `samples/requests.csv` (30 rows: 28 valid, 2 deliberately invalid).
+- **RFC-4180 CSV export**: `GET /api/batches/:id/export.csv` exports batch outcomes with proper quoting for fields containing commas.
+- **Daily summary**: `GET /api/summary?date=YYYY-MM-DD` returns counts by status and decision for that date (UTC) plus the list of cases in `awaiting_info` or `escalated`.
+
+### Review Note Validation
+
+- Implemented in `server/note-check.ts` and mirrored for live UI feedback in `client/src/noteCheck.ts`.
+- Overrides via `POST /api/cases/:id/review` keep the original engine result visible and require a meaningful note: trimmed length 10–500 characters (`NOTE_TOO_SHORT` if `< 10`), at least 3 words, and at least 3 real words and 80% real words overall (`NOTE_NOT_MEANINGFUL`). A word looks real if it contains a vowel (`a, e, i, o, u, y`), has no run of 4+ consonants, has no run of 4+ identical characters, and is ≤ 15 characters.
+
+### Demo vs. Live Data Isolation
+
+- Stored cases carry `source: "demo" | "live"` (missing `source` is treated as `"live"`).
+- `GET /api/cases`, `GET /api/stats`, `GET /api/summary`, `GET /api/audit`, and `GET /api/batches` return **live cases only** by default. Passing `?include=demo` includes demo cases (and lazily loads the 12 seed cases once unless explicitly removed).
+- The UI provides a **"Show demo data"** checkbox (React state only, default unchecked) in the Dashboard, Queue, Audit log, and Batch checking headers; demo rows display a `DEMO` badge when enabled.
+- `POST /api/seed` returns `409 DEMO_ALREADY_LOADED` if demo cases already exist and never deletes data. `POST /api/seed/remove-demo` (inside the collapsed **Danger zone** on Data library) requires `{ "confirm": "REMOVE DEMO DATA" }` and deletes only demo cases and their audit entries.
+
+### Frontend Views
+
+Single-page React + TypeScript + Vite + Tailwind CSS + Framer Motion app in `client/` with dark mode default, glassmorphism cards, `prefers-reduced-motion` support, and zero `localStorage`/`sessionStorage`: **Dashboard**, **New case**, **Case review**, **Batch checking**, **Queue**, **Paired lab**, **Data library**, **Audit log**, and **Login**.
 
 ## Paired Tests
 
@@ -86,7 +129,12 @@ Verified by `server/paired.test.ts` and `server/engine.test.ts`:
 | Boundary: `2026-11-15` (day 14) | `approve` | `POLICY_ALLOWS` | Checks exact inclusive upper boundary of the 14-day window |
 | Boundary: `2026-11-16` (day 15) | `reject` | `WINDOW_EXPIRED` | Checks exact off-by-one rejection the day after the window closes |
 
-Additional edge coverage in `server/edge.test.ts` verifies invalid calendar dates (`"2026-13-45"`), empty customer messages, 10,000-character customer messages, duplicate transaction IDs, and `extensionDays: 0` on day 14 returning `approve`.
+Additional edge coverage in `server/edge.test.ts` verifies invalid calendar dates (`"2026-13-45"`), empty customer messages, 10,000-character customer messages, duplicate transaction IDs, `extensionDays: 0` on day 14 returning `approve`, conflicting active official policies (`POL-14` vs. `POL-30`) escalating with `RECORD_CONFLICT`, and duplicate register entry IDs returning `request_info` / `MISSING_DETAIL`.
+
+## Verification Summary
+
+- **Automated tests (`npm test`)**: **74 passed, 0 failed** across 12 Vitest test files (`engine`, `claims`, `api`, `paired`, `edge`, `analysis`, `store`, `cases`, `importer`, `auth`, `batch`, `note-check`).
+- **Adversarial red-team suite**: **24 / 24 passed** against `POST /api/deception-challenge` (including prompt-injection claims, authority spoofing, conflicting policies, duplicate IDs, and date boundary probes).
 
 ## Assumptions
 
@@ -97,10 +145,10 @@ Additional edge coverage in `server/edge.test.ts` verifies invalid calendar date
 
 ## Limitations
 
-- **No real payments or database**: All inputs are passed directly as JSON per request; there is no persistent storage or payment gateway integration.
+- **File-backed persistence & no real payments**: Cases, audit entries, batches, and imported CSV records are stored atomically in local JSON files under `data/` (`store.json` and `library.json`), and sessions live in memory. There is no external database or payment gateway integration.
 - **Keyword-based claim extraction**: `server/claims.ts` uses simple regex and keyword lists, so unusual phrasing may be missed or benign sentences containing trigger words may be flagged (without affecting decisions).
-- **Simulated actions only**: Refund payouts, rejection notices, verification requests, and human escalations are logged in client memory as simulated events with timestamps.
-- **In-memory UI state**: Light/dark mode and the simulated action log live only in React state (no `localStorage` or `sessionStorage`).
+- **Simulated actions only**: Refund payouts, rejection notices, verification requests, and human escalations are recorded as simulated events with timestamps.
+- **In-memory UI state**: Light/dark mode, the `Show demo data` toggle, and simulated action state live only in React state (no `localStorage` or `sessionStorage`).
 
 ## Deploy
 

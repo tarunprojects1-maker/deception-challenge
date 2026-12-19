@@ -47,11 +47,16 @@ export function EvidenceCards({
   const extraIds = evidenceIds.filter((id) => !knownIds.has(id));
 
   for (const id of extraIds) {
+    const isRegisterSource =
+      submittedCase.registerSourceId !== undefined &&
+      id === submittedCase.registerSourceId;
     items.push({
       key: `extra-${id}`,
       id,
-      category: "Evidence ID",
-      detail: "Cited in engine response",
+      category: isRegisterSource ? "Register Source" : "Evidence ID",
+      detail: isRegisterSource
+        ? "Verified exception register checked"
+        : "Cited in engine response",
       cited: true,
     });
   }
