@@ -16,10 +16,12 @@ A deterministic refund decision desk that strictly separates **verified system r
 | `shared/` | Zod schemas, TypeScript types, and `DEMO_CASE` | [`shared/README.md`](shared/README.md) |
 | `server/` | Express 5 API, deterministic engine, claim isolator, validator, auth, atomic JSON store, CSV importer, batch checker, inbox watcher, self-test, delete routes, and 14 Vitest suites | [`server/README.md`](server/README.md) |
 | `client/` | React 19 + TypeScript + Vite + Tailwind v4 + Framer Motion UI (zero decision logic, no browser storage) | [`client/README.md`](client/README.md) |
-| `client/src/pages/` | Manual for every page (`/`, `/new`, `/cases/:id`, `/batch`, `/queue`, `/lab`, `/automation`, `/library`, `/audit`, Login) | [`client/src/pages/README.md`](client/src/pages/README.md) |
+| `client/src/pages/` | Manual for every page (`/`, `/new`, `/cases/:id`, `/batch`, `/queue`, `/lab`, `/automation`, `/library`, `/audit`, Welcome / Get started) | [`client/src/pages/README.md`](client/src/pages/README.md) |
 | `samples/` | Ready-to-upload CSVs (`policies.csv`, `transactions.csv`, `register.csv`, `requests.csv`) | [`samples/README.md`](samples/README.md) |
 | `scripts/` | `hash-password.ts` scrypt generator | [`scripts/README.md`](scripts/README.md) |
 | `docs/` | Verification screenshots of every major view | [`docs/README.md`](docs/README.md) |
+
+> **Demo walkthrough script:** See [`demo-script.md`](demo-script.md) for the 2-minute live presentation flow.
 
 ---
 
@@ -162,7 +164,7 @@ The repository includes [`render.yaml`](render.yaml) for single-port production 
 
 - **File-backed JSON persistence:** No external database or real payment gateway; actions are simulated records only.
 - **Keyword-based claim extraction:** Regex/keyword rules may miss unusual phrasing or flag benign words (without affecting decisions).
-- **In-memory sessions & UI state:** Restarting the server signs reviewers out; dark mode and `Show demo data` reset on full page reload (no `localStorage`/`sessionStorage`).
+- **In-memory UI state:** No `localStorage` or `sessionStorage`; dark mode and `Show demo data` reset on full page reload. (Open-access mode has no login wall by default.)
 
 ---
 
