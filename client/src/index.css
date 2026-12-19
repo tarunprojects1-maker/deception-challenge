@@ -139,3 +139,52 @@ html.dark #root {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
+
+/* Borderless login glass card, feature tiles, and inputs */
+.dd-login-card {
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 20px 60px rgba(30, 42, 68, 0.15);
+  border-radius: 24px;
+  border: none;
+}
+
+.dark .dd-login-card {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.dd-login-tile {
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 16px 40px rgba(30, 42, 68, 0.12);
+  border-radius: 18px;
+  border: none;
+}
+
+.dark .dd-login-tile {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+}
+
+.dd-login-input {
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 12px;
+  border: none;
+  outline: none;
+  transition: box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.dd-login-input:focus {
+  box-shadow: inset 0 0 0 2px rgba(38, 43, 64, 0.25), 0 0 18px rgba(99, 102, 241, 0.18);
+}
+
+.dark .dd-login-input {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dark .dd-login-input:focus {
+  box-shadow: inset 0 0 0 2px rgba(201, 196, 245, 0.45), 0 0 20px rgba(139, 92, 246, 0.25);
+}

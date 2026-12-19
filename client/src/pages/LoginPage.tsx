@@ -1,7 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ApiError } from "../api";
-import { AnimatedBackground } from "../components/AnimatedBackground";
 import { LoginArt } from "../components/LoginArt";
 import { Logo } from "../components/Logo";
 import { MotionButton } from "../components/MotionButton";
@@ -19,7 +18,7 @@ const FEATURE_TILES: FeatureTile[] = [
     label: "Policy",
     icon: (
       <svg
-        className="h-5 w-5 text-[#1E2A44] dark:text-slate-200"
+        className="h-5 w-5 text-[#1E2A44] dark:text-slate-100"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -39,7 +38,7 @@ const FEATURE_TILES: FeatureTile[] = [
     label: "Transactions",
     icon: (
       <svg
-        className="h-5 w-5 text-[#1E2A44] dark:text-slate-200"
+        className="h-5 w-5 text-[#1E2A44] dark:text-slate-100"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -57,7 +56,7 @@ const FEATURE_TILES: FeatureTile[] = [
     label: "Register",
     icon: (
       <svg
-        className="h-5 w-5 text-[#1E2A44] dark:text-slate-200"
+        className="h-5 w-5 text-[#1E2A44] dark:text-slate-100"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -75,7 +74,7 @@ const FEATURE_TILES: FeatureTile[] = [
     label: "Audit log",
     icon: (
       <svg
-        className="h-5 w-5 text-[#1E2A44] dark:text-slate-200"
+        className="h-5 w-5 text-[#1E2A44] dark:text-slate-100"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -124,15 +123,12 @@ export function LoginPage() {
   return (
     <div className={darkMode ? "dark" : ""}>
       <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#F5F6FA] px-4 py-12 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
-        <div className="pointer-events-none fixed inset-0 z-0 opacity-40">
-          <AnimatedBackground />
-        </div>
         <LoginArt />
 
         <MotionButton
           type="button"
           onClick={toggleDarkMode}
-          className="fixed right-4 top-4 z-20 rounded-xl border border-slate-200 bg-white/85 px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-md transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/85 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="dd-login-tile fixed right-4 top-4 z-20 px-3.5 py-2 text-xs font-semibold text-[#1E2A44] transition dark:text-slate-100"
           aria-pressed={darkMode}
         >
           {darkMode ? "Light mode" : "Dark mode"}
@@ -167,37 +163,37 @@ export function LoginPage() {
             Refund decisions you can explain
           </p>
 
-          {/* Four feature tiles (2x2 on <768px, 4 in a row on md+) */}
+          {/* Four glass feature tiles (2x2 on <768px, 4 in a row on md+), 8px float */}
           <div className="mt-8 grid w-full max-w-xl grid-cols-2 gap-4 md:grid-cols-4">
             {FEATURE_TILES.map((tile, idx) => (
               <motion.div
                 key={tile.label}
                 animate={
-                  prefersReducedMotion ? undefined : { y: [0, -4, 0] }
+                  prefersReducedMotion ? undefined : { y: [0, -8, 0] }
                 }
                 transition={
                   prefersReducedMotion
                     ? undefined
                     : {
-                        duration: 4.2,
-                        delay: idx * 0.6,
+                        duration: 5.2 + idx * 0.5,
+                        delay: idx * 0.75,
                         repeat: Infinity,
                         ease: "easeInOut",
                       }
                 }
-                className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white px-4 py-5 shadow-md shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30"
+                className="dd-login-tile flex flex-col items-center justify-center gap-2.5 px-4 py-5"
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F5F6FA] dark:bg-slate-800">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/60 dark:bg-white/10">
                   {tile.icon}
                 </div>
-                <span className="text-xs font-semibold text-[#1E2A44] dark:text-slate-200">
+                <span className="text-xs font-semibold text-[#1E2A44] dark:text-slate-100">
                   {tile.label}
                 </span>
               </motion.div>
             ))}
           </div>
 
-          {/* Sign-in card */}
+          {/* Glass sign-in card (no border) */}
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -206,7 +202,7 @@ export function LoginPage() {
                 ? { duration: 0 }
                 : { duration: 0.45, ease: "easeOut" }
             }
-            className="mt-8 w-full max-w-sm rounded-2xl border border-slate-200/70 bg-white p-7 shadow-lg shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30"
+            className="dd-login-card mt-8 w-full max-w-sm p-7"
           >
             <div className="mb-5 flex items-center justify-between gap-3">
               <h2 className="text-lg font-bold tracking-tight text-[#1E2A44] dark:text-white">
@@ -224,7 +220,7 @@ export function LoginPage() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   required
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-[#F5F6FA] px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#262B40] focus:ring-2 focus:ring-[#262B40]/15 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-indigo-400"
+                  className="dd-login-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
                 />
               </label>
 
@@ -236,14 +232,14 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-[#F5F6FA] px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#262B40] focus:ring-2 focus:ring-[#262B40]/15 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-indigo-400"
+                  className="dd-login-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
                 />
               </label>
 
               {error && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200"
+                  className="rounded-xl bg-rose-500/15 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:bg-rose-500/20 dark:text-rose-200"
                 >
                   {error}
                 </div>
@@ -252,7 +248,7 @@ export function LoginPage() {
               <MotionButton
                 type="submit"
                 disabled={submitting}
-                className="w-full rounded-xl bg-[#262B40] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E2336] disabled:opacity-60 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                className="w-full rounded-xl bg-[#262B40] px-4 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-[#1E2336] disabled:opacity-60 dark:bg-indigo-600 dark:hover:bg-indigo-500"
               >
                 {submitting ? "Signing in..." : "Sign in"}
               </MotionButton>
