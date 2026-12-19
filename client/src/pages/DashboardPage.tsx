@@ -3,7 +3,11 @@ import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { fetchCases, fetchDailySummary, fetchStats } from "../api";
 import { CountUp } from "../components/CountUp";
-import { DecisionChip, StatusChip } from "../components/StatusChips";
+import {
+  DecisionChip,
+  DemoBadge,
+  StatusChip,
+} from "../components/StatusChips";
 import { useAppContext } from "../context/AppContext";
 import type {
   DailySummary,
@@ -24,7 +28,8 @@ const DECISION_BAR_META: Array<{
 ];
 
 export function DashboardPage() {
-  const { dataVersion, pushToast } = useAppContext();
+  const { dataVersion, includeDemo, toggleIncludeDemo, pushToast } =
+    useAppContext();
   const prefersReducedMotion = useReducedMotion();
   const [statsData, setStatsData] = useState<StoreStats | null>(null);
   const [recentCases, setRecentCases] = useState<StoredCase[]>([]);
@@ -36,7 +41,7 @@ export function DashboardPage() {
 
   useEffect(() => {
     let active = true;
-    fetchDailySummary(summaryDate)
+    fetchDailySummary(summaryDate, includeDemo)
       .then((summary) => {
         if (active) setDailySummary(summary);
       })
@@ -46,12 +51,12 @@ export function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [summaryDate, dataVersion]);
+  }, [summaryDate, dataVersion, includeDemo]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([fetchStats(), fetchCases()])
+    Promise.all([fetchStats(includeDemo), fetchCases(undefined, includeDemo)])
       .then(([s, list]) => {
         if (!active) return;
         setStatsData(s);
@@ -70,7 +75,7 @@ export function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [dataVersion, pushToast]);
+  }, [dataVersion, includeDemo, pushToast]);
 
   const kpis: Array<{ label: string; value: number; icon: ReactNode }> = [
     {
@@ -148,12 +153,24 @@ export function DashboardPage() {
           </p>
         </div>
 
-        <Link
-          to="/new"
-          className="dd-btn-primary dd-header-primary-btn inline-flex items-center px-5 py-2.5 text-xs font-bold transition hover:-translate-y-0.5 active:scale-[0.98]"
-        >
-          New case
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="dd-btn-secondary inline-flex cursor-pointer items-center gap-2 px-3.5 py-2 text-xs font-semibold">
+            <input
+              type="checkbox"
+              checked={includeDemo}
+              onChange={toggleIncludeDemo}
+              className="rounded border-slate-400"
+            />
+            <span>Include demo data</span>
+          </label>
+
+          <Link
+            to="/new"
+            className="dd-btn-primary dd-header-primary-btn inline-flex items-center px-5 py-2.5 text-xs font-bold transition hover:-translate-y-0.5 active:scale-[0.98]"
+          >
+            New case
+          </Link>
+        </div>
       </div>
 
       {/* KPI tiles with top-left icon boxes */}
@@ -253,6 +270,7 @@ export function DashboardPage() {
                   <span className="dd-text-primary font-mono font-semibold">
                     {item.id}
                   </span>
+                  {item.source === "demo" && <DemoBadge />}
                   <StatusChip status={item.status} />
                 </Link>
               ))}
@@ -330,11 +348,11 @@ export function DashboardPage() {
         ) : recentCases.length === 0 ? (
           <div className="dd-panel p-8 text-center">
             <p className="dd-text-primary text-sm font-semibold">
-              No cases in the store yet.
+              No live cases yet.
             </p>
             <p className="dd-text-muted mt-1 text-xs">
-              Use <span className="font-semibold">Load seed data</span> in the
-              sidebar or create a new case.
+              Create a new case, upload a batch CSV, or toggle{" "}
+              <span className="font-semibold">Include demo data</span> above.
             </p>
           </div>
         ) : (
@@ -355,9 +373,12 @@ export function DashboardPage() {
                   className="dd-panel block h-full p-4 transition hover:-translate-y-0.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="dd-text-primary font-mono text-xs font-bold">
-                      {item.id}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="dd-text-primary font-mono text-xs font-bold">
+                        {item.id}
+                      </span>
+                      {item.source === "demo" && <DemoBadge />}
+                    </div>
                     <StatusChip status={item.status} />
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-2">

@@ -45,7 +45,7 @@ describe("platform cases API", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("POST /api/seed creates 12 cases with at least one of each decision and audit entries", async () => {
+  it("POST /api/seed creates 12 demo cases, rejects duplicate seeding with 409, and isolates demo from live", async () => {
     const app = createApp();
     const agent = await loginAgent(app);
     const res = await agent.post("/api/seed");
@@ -54,6 +54,9 @@ describe("platform cases API", () => {
     expect(SEED_CASES).toHaveLength(12);
     expect(res.body.seeded).toBe(12);
     expect(res.body.cases).toHaveLength(12);
+    expect(
+      res.body.cases.every((c: { source?: string }) => c.source === "demo"),
+    ).toBe(true);
 
     const decisions = new Set(
       res.body.cases.map((c: { result: { decision: string } }) => c.result.decision),
@@ -63,17 +66,82 @@ describe("platform cases API", () => {
     expect(decisions.has("request_info")).toBe(true);
     expect(decisions.has("escalate")).toBe(true);
 
-    const auditRes = await agent.get("/api/audit");
+    // Seeding again returns 409 and adds nothing
+    const dupRes = await agent.post("/api/seed");
+    expect(dupRes.status).toBe(409);
+    expect(dupRes.body.error).toBe("DEMO_ALREADY_LOADED");
+
+    // Default views exclude demo data
+    const defaultCases = await agent.get("/api/cases");
+    expect(defaultCases.status).toBe(200);
+    expect(defaultCases.body).toEqual([]);
+
+    const defaultAudit = await agent.get("/api/audit");
+    expect(defaultAudit.status).toBe(200);
+    expect(defaultAudit.body).toEqual([]);
+
+    const defaultStats = await agent.get("/api/stats");
+    expect(defaultStats.status).toBe(200);
+    expect(defaultStats.body.total).toBe(0);
+    expect(defaultStats.body.demoCount).toBe(12);
+
+    // ?include=demo includes all 12 demo cases
+    const allCases = await agent.get("/api/cases?include=demo");
+    expect(allCases.status).toBe(200);
+    expect(allCases.body).toHaveLength(12);
+
+    const auditRes = await agent.get("/api/audit?include=demo");
     expect(auditRes.status).toBe(200);
     expect(auditRes.body).toHaveLength(12);
 
-    const statsRes = await agent.get("/api/stats");
+    const statsRes = await agent.get("/api/stats?include=demo");
     expect(statsRes.status).toBe(200);
     expect(statsRes.body.total).toBe(12);
     expect(statsRes.body.byDecision.approve).toBeGreaterThanOrEqual(1);
     expect(statsRes.body.byDecision.reject).toBeGreaterThanOrEqual(1);
     expect(statsRes.body.byDecision.request_info).toBeGreaterThanOrEqual(1);
     expect(statsRes.body.byDecision.escalate).toBeGreaterThanOrEqual(1);
+  });
+
+  it("POST /api/seed/remove-demo requires exact confirm phrase and keeps live cases intact", async () => {
+    const app = createApp();
+    const agent = await loginAgent(app);
+
+    // Create a live case before seeding
+    const liveRes = await agent
+      .post("/api/cases")
+      .send({ ...DEMO_CASE, caseId: "LIVE-001" });
+    expect(liveRes.status).toBe(201);
+    expect(liveRes.body.source).toBe("live");
+
+    // Seed 12 demo cases
+    const seedRes = await agent.post("/api/seed");
+    expect(seedRes.status).toBe(200);
+
+    // Missing/wrong confirm phrase returns 400 and deletes nothing
+    const badConfirm = await agent
+      .post("/api/seed/remove-demo")
+      .send({ confirm: "remove demo data" });
+    expect(badConfirm.status).toBe(400);
+    expect((await agent.get("/api/cases?include=demo")).body).toHaveLength(13);
+
+    // Exact confirm phrase deletes only demo cases; live case survives
+    const removeRes = await agent
+      .post("/api/seed/remove-demo")
+      .send({ confirm: "REMOVE DEMO DATA" });
+    expect(removeRes.status).toBe(200);
+    expect(removeRes.body.removedCases).toBe(12);
+    expect(removeRes.body.removedAudit).toBe(12);
+
+    const afterCases = await agent.get("/api/cases?include=demo");
+    expect(afterCases.status).toBe(200);
+    expect(afterCases.body).toHaveLength(1);
+    expect(afterCases.body[0].id).toBe("LIVE-001");
+    expect(afterCases.body[0].source).toBe("live");
+
+    const afterStats = await agent.get("/api/stats");
+    expect(afterStats.body.total).toBe(1);
+    expect(afterStats.body.demoCount).toBe(0);
   });
 
   it("POST /api/cases saves analyzed case, GET lists/filters, GET /:id handles 404", async () => {

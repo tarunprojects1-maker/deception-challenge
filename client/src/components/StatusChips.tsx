@@ -46,3 +46,11 @@ export function FactCheckChip({ status }: { status: FactCheckStatus }) {
     </span>
   );
 }
+
+export function DemoBadge() {
+  return (
+    <span className="inline-flex items-center rounded-full bg-slate-500/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-700 dark:bg-white/15 dark:text-slate-200">
+      DEMO
+    </span>
+  );
+}

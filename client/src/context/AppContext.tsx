@@ -21,6 +21,8 @@ export interface ToastItem {
 interface AppContextValue {
   darkMode: boolean;
   toggleDarkMode: () => void;
+  includeDemo: boolean;
+  toggleIncludeDemo: () => void;
   dataVersion: number;
   bumpDataVersion: () => void;
   toasts: ToastItem[];
@@ -36,6 +38,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [darkMode, setDarkMode] = useState(true);
+  const [includeDemo, setIncludeDemo] = useState(false);
   const [dataVersion, setDataVersion] = useState(0);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [authState, setAuthState] = useState<AuthState>("checking");
@@ -68,6 +71,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const toggleDarkMode = useCallback(() => {
     setDarkMode((prev) => !prev);
+  }, []);
+
+  const toggleIncludeDemo = useCallback(() => {
+    setIncludeDemo((prev) => !prev);
   }, []);
 
   const bumpDataVersion = useCallback(() => {
@@ -109,6 +116,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         darkMode,
         toggleDarkMode,
+        includeDemo,
+        toggleIncludeDemo,
         dataVersion,
         bumpDataVersion,
         toasts,

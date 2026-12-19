@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { fetchAudit } from "../api";
+import { DemoBadge } from "../components/StatusChips";
 import { useAppContext } from "../context/AppContext";
 import type { AuditEntry } from "../types";
 
 export function AuditLogPage() {
-  const { dataVersion, pushToast } = useAppContext();
+  const { dataVersion, includeDemo, toggleIncludeDemo, pushToast } =
+    useAppContext();
   const prefersReducedMotion = useReducedMotion();
   const [entries, setEntries] = useState<AuditEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -16,7 +18,7 @@ export function AuditLogPage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    fetchAudit()
+    fetchAudit(includeDemo)
       .then((list) => {
         if (active) setEntries(list);
       })
@@ -33,7 +35,7 @@ export function AuditLogPage() {
     return () => {
       active = false;
     };
-  }, [dataVersion, pushToast]);
+  }, [dataVersion, includeDemo, pushToast]);
 
   const distinctCaseIds = useMemo(
     () => Array.from(new Set(entries.map((e) => e.caseId))).sort(),
@@ -59,14 +61,26 @@ export function AuditLogPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
-          Audit log
-        </h2>
-        <p className="dd-text-muted mt-1 text-sm">
-          Chronological record of seeded cases, new evaluations, and reviewer
-          overrides.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
+            Audit log
+          </h2>
+          <p className="dd-text-muted mt-1 text-sm">
+            Chronological record of evaluations, batches, and reviewer
+            overrides.
+          </p>
+        </div>
+
+        <label className="dd-btn-secondary inline-flex cursor-pointer items-center gap-2 px-3.5 py-2 text-xs font-semibold">
+          <input
+            type="checkbox"
+            checked={includeDemo}
+            onChange={toggleIncludeDemo}
+            className="rounded border-slate-400"
+          />
+          <span>Include demo data</span>
+        </label>
       </div>
 
       {/* Filters */}
@@ -131,12 +145,15 @@ export function AuditLogPage() {
                       {new Date(entry.at).toLocaleString()}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3">
-                      <Link
-                        to={`/cases/${encodeURIComponent(entry.caseId)}`}
-                        className="font-mono font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
-                      >
-                        {entry.caseId}
-                      </Link>
+                      <div className="inline-flex items-center gap-1.5">
+                        <Link
+                          to={`/cases/${encodeURIComponent(entry.caseId)}`}
+                          className="font-mono font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                        >
+                          {entry.caseId}
+                        </Link>
+                        {entry.source === "demo" && <DemoBadge />}
+                      </div>
                     </td>
                     <td className="whitespace-nowrap px-5 py-3">
                       <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">

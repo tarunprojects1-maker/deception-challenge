@@ -11,9 +11,11 @@ import {
 import { decide } from "./engine";
 import {
   appendAudit,
+  countDemoCases,
   getCase,
   listAudit,
   listCases,
+  removeDemoCases,
   saveCase,
   setStorePath,
   stats,
@@ -105,5 +107,44 @@ describe("store persistence", () => {
     expect(s.byStatus.overridden).toBe(1);
     expect(s.byStatus.rejected).toBe(1);
     expect(s.byDecision.reject).toBe(2);
+  });
+
+  it("treats missing source as live and isolates/removes demo cases only", () => {
+    // Missing source -> live
+    saveCase(makeStoredCase("LIVE-MISSING-SRC", "2026-12-01T10:00:00.000Z"));
+    // Explicit demo
+    saveCase({
+      ...makeStoredCase("DEMO-1", "2026-12-01T11:00:00.000Z"),
+      source: "demo",
+    });
+    appendAudit({
+      at: "2026-12-01T10:00:00.000Z",
+      caseId: "LIVE-MISSING-SRC",
+      event: "case_created",
+      detail: "Live case",
+    });
+    appendAudit({
+      at: "2026-12-01T11:00:00.000Z",
+      caseId: "DEMO-1",
+      event: "case_seeded",
+      source: "demo",
+      detail: "Demo case",
+    });
+
+    expect(countDemoCases()).toBe(1);
+    expect(listCases().map((c) => c.id)).toEqual(["LIVE-MISSING-SRC"]);
+    expect(listCases(undefined, true).map((c) => c.id)).toEqual([
+      "DEMO-1",
+      "LIVE-MISSING-SRC",
+    ]);
+    expect(listAudit().map((a) => a.caseId)).toEqual(["LIVE-MISSING-SRC"]);
+    expect(listAudit(true)).toHaveLength(2);
+
+    const removed = removeDemoCases();
+    expect(removed).toEqual({ removedCases: 1, removedAudit: 1 });
+    expect(listCases(undefined, true).map((c) => c.id)).toEqual([
+      "LIVE-MISSING-SRC",
+    ]);
+    expect(listAudit(true).map((a) => a.caseId)).toEqual(["LIVE-MISSING-SRC"]);
   });
 });

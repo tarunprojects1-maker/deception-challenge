@@ -1,7 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { seedData } from "../api";
 import { useAppContext } from "../context/AppContext";
 import { AnimatedBackground } from "./AnimatedBackground";
 import { Logo } from "./Logo";
@@ -103,33 +102,9 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
-  const {
-    darkMode,
-    toggleDarkMode,
-    bumpDataVersion,
-    pushToast,
-    username,
-    signOut,
-  } = useAppContext();
-  const [seeding, setSeeding] = useState(false);
+  const { darkMode, toggleDarkMode, username, signOut } = useAppContext();
   const location = useLocation();
   const prefersReducedMotion = useReducedMotion();
-
-  async function handleSeed() {
-    setSeeding(true);
-    try {
-      const response = await seedData();
-      bumpDataVersion();
-      pushToast(`Loaded ${response.seeded} seed cases into the store.`, "success");
-    } catch (err) {
-      pushToast(
-        err instanceof Error ? err.message : "Failed to load seed data.",
-        "error",
-      );
-    } finally {
-      setSeeding(false);
-    }
-  }
 
   return (
     <div className="relative min-h-screen transition-colors">
@@ -205,15 +180,6 @@ export function Layout({ children }: { children: ReactNode }) {
                 </span>
               </div>
             )}
-
-            <MotionButton
-              type="button"
-              onClick={handleSeed}
-              disabled={seeding}
-              className="dd-btn-secondary dd-sidebar-seed-btn px-3.5 py-2 text-xs font-semibold disabled:opacity-60"
-            >
-              {seeding ? "Loading..." : "Load seed data"}
-            </MotionButton>
 
             <MotionButton
               type="button"

@@ -158,7 +158,11 @@ describe("batch checking, export CSV, and daily summary", () => {
     // evidenceIds contains commas (e.g. "POL-RET-14, TX-1001, REG-7") and must be quoted
     expect(lines[1]).toContain('"POL-RET-14, TX-1001, REG-7"');
 
-    // Daily summary matches batch decisions
+    // Daily summary matches batch decisions (with zero demo data present)
+    const statsRes = await agent.get("/api/stats");
+    expect(statsRes.body.demoCount).toBe(0);
+    expect(statsRes.body.total).toBe(28);
+
     const today = new Date().toISOString().slice(0, 10);
     const summaryRes = await agent.get(`/api/summary?date=${today}`);
     expect(summaryRes.status).toBe(200);
@@ -176,5 +180,8 @@ describe("batch checking, export CSV, and daily summary", () => {
     const oneRes = await agent.get(`/api/batches/${batchId}`);
     expect(oneRes.status).toBe(200);
     expect(oneRes.body.cases).toHaveLength(28);
+    expect(
+      oneRes.body.cases.every((c: { source?: string }) => c.source === "live"),
+    ).toBe(true);
   });
 });

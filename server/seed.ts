@@ -8,7 +8,8 @@ import { extractClaims } from "./claims";
 import { decide } from "./engine";
 import {
   appendAudit,
-  resetStore,
+  countDemoCases,
+  getCase,
   saveCase,
   statusFromDecision,
   type StoredCase,
@@ -150,7 +151,9 @@ export const SEED_CASES: CaseInput[] = [
 ];
 
 export function seedDatabase(): StoredCase[] {
-  resetStore();
+  if (countDemoCases() > 0) {
+    return [];
+  }
 
   const baseMs = Date.now() - SEED_CASES.length * 1000;
   const seeded: StoredCase[] = [];
@@ -174,14 +177,19 @@ export function seedDatabase(): StoredCase[] {
     const decisiveFactor = buildDecisiveFactor(input, result);
     const simulatedActions = buildSimulatedActions(result, timestamp);
 
+    const caseId = getCase(input.caseId)
+      ? `${input.caseId}-demo`
+      : input.caseId;
+
     const stored: StoredCase = {
-      id: input.caseId,
+      id: caseId,
       input,
       result,
       factChecks,
       decisiveFactor,
       simulatedActions,
       status: statusFromDecision(result.decision),
+      source: "demo",
       reviewerNote: null,
       overrideDecision: null,
       createdAt: timestamp,
@@ -193,7 +201,8 @@ export function seedDatabase(): StoredCase[] {
       at: timestamp,
       caseId: stored.id,
       event: "case_seeded",
-      detail: `Seeded case ${stored.id} with engine decision ${result.decision} (${result.reasonCode}).`,
+      source: "demo",
+      detail: `Seeded demo case ${stored.id} with engine decision ${result.decision} (${result.reasonCode}).`,
     });
     seeded.push(stored);
   });

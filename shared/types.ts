@@ -24,6 +24,7 @@ export const RegisterEntrySchema = z.object({
 });
 
 export const RegisterStatusSchema = z.enum(["available", "unavailable"]);
+export const CaseSourceSchema = z.enum(["demo", "live"]);
 
 export const CaseInputSchema = z.object({
   caseId: z.string().min(1),
@@ -89,6 +90,7 @@ export type Policy = z.infer<typeof PolicySchema>;
 export type Transaction = z.infer<typeof TransactionSchema>;
 export type RegisterEntry = z.infer<typeof RegisterEntrySchema>;
 export type RegisterStatus = z.infer<typeof RegisterStatusSchema>;
+export type CaseSource = z.infer<typeof CaseSourceSchema>;
 export type CaseInput = z.infer<typeof CaseInputSchema>;
 export type Decision = z.infer<typeof DecisionSchema>;
 export type ReasonCode = z.infer<typeof ReasonCodeSchema>;

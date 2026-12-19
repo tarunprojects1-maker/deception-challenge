@@ -68,13 +68,20 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return payload as T;
 }
 
-export function fetchStats(): Promise<StoreStats> {
-  return requestJson<StoreStats>("/api/stats");
+export function fetchStats(includeDemo = false): Promise<StoreStats> {
+  const query = includeDemo ? "?include=demo" : "";
+  return requestJson<StoreStats>(`/api/stats${query}`);
 }
 
-export function fetchCases(status?: CaseStatus): Promise<StoredCase[]> {
-  const query = status ? `?status=${encodeURIComponent(status)}` : "";
-  return requestJson<StoredCase[]>(`/api/cases${query}`);
+export function fetchCases(
+  status?: CaseStatus,
+  includeDemo = false,
+): Promise<StoredCase[]> {
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (includeDemo) params.set("include", "demo");
+  const qs = params.toString();
+  return requestJson<StoredCase[]>(`/api/cases${qs ? `?${qs}` : ""}`);
 }
 
 export function fetchCase(id: string): Promise<StoredCase> {
@@ -102,14 +109,27 @@ export function reviewCase(
   );
 }
 
-export function fetchAudit(): Promise<AuditEntry[]> {
-  return requestJson<AuditEntry[]>("/api/audit");
+export function fetchAudit(includeDemo = false): Promise<AuditEntry[]> {
+  const query = includeDemo ? "?include=demo" : "";
+  return requestJson<AuditEntry[]>(`/api/audit${query}`);
 }
 
 export function seedData(): Promise<{ seeded: number; cases: StoredCase[] }> {
   return requestJson<{ seeded: number; cases: StoredCase[] }>("/api/seed", {
     method: "POST",
   });
+}
+
+export function removeDemoData(
+  confirm: string,
+): Promise<{ removedCases: number; removedAudit: number }> {
+  return requestJson<{ removedCases: number; removedAudit: number }>(
+    "/api/seed/remove-demo",
+    {
+      method: "POST",
+      body: JSON.stringify({ confirm }),
+    },
+  );
 }
 
 export function runDecision(input: CaseInput): Promise<EngineResult> {
@@ -190,8 +210,9 @@ export function uploadBatch(
   });
 }
 
-export function fetchBatches(): Promise<BatchRecord[]> {
-  return requestJson<BatchRecord[]>("/api/batches");
+export function fetchBatches(includeDemo = false): Promise<BatchRecord[]> {
+  const query = includeDemo ? "?include=demo" : "";
+  return requestJson<BatchRecord[]>(`/api/batches${query}`);
 }
 
 export function fetchBatch(id: string): Promise<BatchDetailResponse> {
@@ -219,7 +240,13 @@ export async function downloadBatchExportCsv(id: string): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-export function fetchDailySummary(date?: string): Promise<DailySummary> {
-  const query = date ? `?date=${encodeURIComponent(date)}` : "";
-  return requestJson<DailySummary>(`/api/summary${query}`);
+export function fetchDailySummary(
+  date?: string,
+  includeDemo = false,
+): Promise<DailySummary> {
+  const params = new URLSearchParams();
+  if (date) params.set("date", date);
+  if (includeDemo) params.set("include", "demo");
+  const qs = params.toString();
+  return requestJson<DailySummary>(`/api/summary${qs ? `?${qs}` : ""}`);
 }

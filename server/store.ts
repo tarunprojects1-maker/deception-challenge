@@ -1,6 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { CaseInput, Decision, EngineResult } from "../shared/types";
+import type {
+  CaseInput,
+  CaseSource,
+  Decision,
+  EngineResult,
+} from "../shared/types";
 import type {
   DecisiveFactor,
   FactCheck,
@@ -32,6 +37,7 @@ export interface StoredCase {
   decisiveFactor: DecisiveFactor;
   simulatedActions: SimulatedAction[];
   status: CaseStatus;
+  source?: CaseSource;
   batchId?: string | null;
   reviewerNote: string | null;
   overrideDecision: "approve" | "reject" | "escalate" | null;
@@ -70,10 +76,12 @@ export interface AuditEntry {
   caseId: string;
   event: string;
   detail: string;
+  source?: CaseSource;
 }
 
 export interface StoreStats {
   total: number;
+  demoCount: number;
   byStatus: Record<CaseStatus, number>;
   byDecision: Record<Decision, number>;
 }
@@ -150,11 +158,46 @@ export function resetStore(): void {
   writeStore(emptyStore());
 }
 
-export function listCases(statusFilter?: CaseStatus): StoredCase[] {
+export function isDemoCase(item: StoredCase): boolean {
+  return item.source === "demo";
+}
+
+export function countDemoCases(): number {
   const data = readStore();
+  return data.cases.filter(isDemoCase).length;
+}
+
+export function removeDemoCases(): {
+  removedCases: number;
+  removedAudit: number;
+} {
+  const data = readStore();
+  const demoIds = new Set(data.cases.filter(isDemoCase).map((c) => c.id));
+  const keptCases = data.cases.filter((c) => !isDemoCase(c));
+  const keptAudit = data.audit.filter(
+    (a) => !demoIds.has(a.caseId) && a.source !== "demo",
+  );
+  const removedCases = data.cases.length - keptCases.length;
+  const removedAudit = data.audit.length - keptAudit.length;
+  writeStore({
+    ...data,
+    cases: keptCases,
+    audit: keptAudit,
+  });
+  return { removedCases, removedAudit };
+}
+
+export function listCases(
+  statusFilter?: CaseStatus,
+  includeDemo = false,
+): StoredCase[] {
+  const data = readStore();
+  const bySource = includeDemo
+    ? data.cases
+    : data.cases.filter((c) => !isDemoCase(c));
   const filtered = statusFilter
-    ? data.cases.filter((c) => c.status === statusFilter)
-    : data.cases;
+    ? bySource.filter((c) => c.status === statusFilter)
+    : bySource;
 
   return [...filtered]
     .map((item, idx) => ({ item, idx }))
@@ -212,15 +255,21 @@ export function appendAudit(
     caseId: entry.caseId,
     event: entry.event,
     detail: entry.detail,
+    ...(entry.source ? { source: entry.source } : {}),
   };
   data.audit.push(created);
   writeStore(data);
   return created;
 }
 
-export function listAudit(): AuditEntry[] {
+export function listAudit(includeDemo = false): AuditEntry[] {
   const data = readStore();
-  return [...data.audit]
+  const demoIds = new Set(data.cases.filter(isDemoCase).map((c) => c.id));
+  const filtered = includeDemo
+    ? data.audit
+    : data.audit.filter((a) => !demoIds.has(a.caseId) && a.source !== "demo");
+
+  return [...filtered]
     .map((item, idx) => ({ item, idx }))
     .sort((a, b) => {
       const cmp = b.item.at.localeCompare(a.item.at);
@@ -229,8 +278,13 @@ export function listAudit(): AuditEntry[] {
     .map((entry) => entry.item);
 }
 
-export function stats(): StoreStats {
+export function stats(includeDemo = false): StoreStats {
   const data = readStore();
+  const demoCount = data.cases.filter(isDemoCase).length;
+  const scoped = includeDemo
+    ? data.cases
+    : data.cases.filter((c) => !isDemoCase(c));
+
   const byStatus: Record<CaseStatus, number> = {
     open: 0,
     approved: 0,
@@ -246,13 +300,14 @@ export function stats(): StoreStats {
     escalate: 0,
   };
 
-  for (const c of data.cases) {
+  for (const c of scoped) {
     byStatus[c.status] = (byStatus[c.status] ?? 0) + 1;
     byDecision[c.result.decision] = (byDecision[c.result.decision] ?? 0) + 1;
   }
 
   return {
-    total: data.cases.length,
+    total: scoped.length,
+    demoCount,
     byStatus,
     byDecision,
   };
@@ -265,9 +320,17 @@ export function saveBatch(batch: BatchRecord): BatchRecord {
   return batch;
 }
 
-export function listBatches(): BatchRecord[] {
+export function listBatches(includeDemo = false): BatchRecord[] {
   const data = readStore();
-  return [...data.batches]
+  const demoIds = new Set(data.cases.filter(isDemoCase).map((c) => c.id));
+  const filtered = includeDemo
+    ? data.batches
+    : data.batches.filter(
+        (b) =>
+          b.caseIds.length === 0 || b.caseIds.some((id) => !demoIds.has(id)),
+      );
+
+  return [...filtered]
     .map((item, idx) => ({ item, idx }))
     .sort((a, b) => {
       const cmp = b.item.createdAt.localeCompare(a.item.createdAt);
@@ -296,6 +359,7 @@ export function getCasesByIds(ids: readonly string[]): StoredCase[] {
 
 export function getDailySummary(
   date: string = new Date().toISOString().slice(0, 10),
+  includeDemo = false,
 ): DailySummary {
   const data = readStore();
   const byStatus: Record<CaseStatus, number> = {
@@ -313,7 +377,10 @@ export function getDailySummary(
     escalate: 0,
   };
 
-  const dayCases = data.cases.filter((c) => c.createdAt.slice(0, 10) === date);
+  const dayCases = data.cases.filter(
+    (c) =>
+      c.createdAt.slice(0, 10) === date && (includeDemo || !isDemoCase(c)),
+  );
   for (const c of dayCases) {
     byStatus[c.status] = (byStatus[c.status] ?? 0) + 1;
     byDecision[c.result.decision] = (byDecision[c.result.decision] ?? 0) + 1;

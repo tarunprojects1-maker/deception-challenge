@@ -2,12 +2,17 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { fetchCases } from "../api";
-import { DecisionChip, StatusChip } from "../components/StatusChips";
+import {
+  DecisionChip,
+  DemoBadge,
+  StatusChip,
+} from "../components/StatusChips";
 import { useAppContext } from "../context/AppContext";
 import type { StoredCase } from "../types";
 
 export function QueuePage() {
-  const { dataVersion, pushToast } = useAppContext();
+  const { dataVersion, includeDemo, toggleIncludeDemo, pushToast } =
+    useAppContext();
   const prefersReducedMotion = useReducedMotion();
   const [items, setItems] = useState<StoredCase[]>([]);
   const [loading, setLoading] = useState(true);
@@ -15,7 +20,10 @@ export function QueuePage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([fetchCases("awaiting_info"), fetchCases("escalated")])
+    Promise.all([
+      fetchCases("awaiting_info", includeDemo),
+      fetchCases("escalated", includeDemo),
+    ])
       .then(([awaiting, escalated]) => {
         if (!active) return;
         const combined = [...escalated, ...awaiting].sort((a, b) =>
@@ -37,18 +45,30 @@ export function QueuePage() {
     return () => {
       active = false;
     };
-  }, [dataVersion, pushToast]);
+  }, [dataVersion, includeDemo, pushToast]);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
-          Review queue
-        </h2>
-        <p className="dd-text-muted mt-1 text-sm">
-          Cases awaiting more information or escalated due to conflicting
-          records.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
+            Review queue
+          </h2>
+          <p className="dd-text-muted mt-1 text-sm">
+            Cases awaiting more information or escalated due to conflicting
+            records.
+          </p>
+        </div>
+
+        <label className="dd-btn-secondary inline-flex cursor-pointer items-center gap-2 px-3.5 py-2 text-xs font-semibold">
+          <input
+            type="checkbox"
+            checked={includeDemo}
+            onChange={toggleIncludeDemo}
+            className="rounded border-slate-400"
+          />
+          <span>Include demo data</span>
+        </label>
       </div>
 
       {loading ? (
@@ -83,6 +103,7 @@ export function QueuePage() {
                   <span className="font-mono text-sm font-bold text-slate-900 dark:text-white">
                     {item.id}
                   </span>
+                  {item.source === "demo" && <DemoBadge />}
                   <StatusChip status={item.status} />
                   <DecisionChip decision={item.result.decision} />
                   <code className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">

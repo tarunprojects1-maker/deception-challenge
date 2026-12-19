@@ -46,6 +46,7 @@ import { seedDatabase } from "./seed";
 import {
   CASE_STATUSES,
   appendAudit,
+  countDemoCases,
   getBatch,
   getCase,
   getCasesByIds,
@@ -53,6 +54,7 @@ import {
   listAudit,
   listBatches,
   listCases,
+  removeDemoCases,
   saveBatch,
   saveCase,
   stats,
@@ -93,7 +95,15 @@ const BatchBodySchema = z.object({
   csv: z.string(),
 });
 
+const RemoveDemoBodySchema = z.object({
+  confirm: z.literal("REMOVE DEMO DATA"),
+});
+
 const SUMMARY_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function shouldIncludeDemo(req: Request): boolean {
+  return req.query.include === "demo";
+}
 
 function evaluateAndSaveCase(
   input: CaseInput,
@@ -133,6 +143,7 @@ function evaluateAndSaveCase(
     decisiveFactor,
     simulatedActions,
     status: statusFromDecision(result.decision),
+    source: "live",
     batchId: batchId ?? null,
     reviewerNote: null,
     overrideDecision: null,
@@ -145,6 +156,7 @@ function evaluateAndSaveCase(
     at: now,
     caseId: stored.id,
     event: "case_created",
+    source: "live",
     detail: `Created case ${stored.id} with engine decision ${result.decision} (${result.reasonCode}).`,
   });
 
@@ -359,8 +371,8 @@ export function createApp(options: AppOptions = {}) {
     });
   });
 
-  app.get("/api/batches", (_req: Request, res: Response) => {
-    res.status(200).json(listBatches());
+  app.get("/api/batches", (req: Request, res: Response) => {
+    res.status(200).json(listBatches(shouldIncludeDemo(req)));
   });
 
   app.get("/api/batches/:id", (req: Request, res: Response) => {
@@ -404,7 +416,7 @@ export function createApp(options: AppOptions = {}) {
       }
       date = dateParam;
     }
-    res.status(200).json(getDailySummary(date));
+    res.status(200).json(getDailySummary(date, shouldIncludeDemo(req)));
   });
 
   app.post("/api/import", (req: Request, res: Response) => {
@@ -492,6 +504,7 @@ export function createApp(options: AppOptions = {}) {
   });
 
   app.get("/api/cases", (req: Request, res: Response) => {
+    const includeDemo = shouldIncludeDemo(req);
     const statusParam = req.query.status;
     if (statusParam !== undefined) {
       if (
@@ -508,11 +521,11 @@ export function createApp(options: AppOptions = {}) {
         });
         return;
       }
-      res.status(200).json(listCases(statusParam as CaseStatus));
+      res.status(200).json(listCases(statusParam as CaseStatus, includeDemo));
       return;
     }
 
-    res.status(200).json(listCases());
+    res.status(200).json(listCases(undefined, includeDemo));
   });
 
   app.get("/api/cases/:id", (req: Request, res: Response) => {
@@ -554,23 +567,47 @@ export function createApp(options: AppOptions = {}) {
       at: now,
       caseId: id,
       event: "case_overridden",
+      source: existing.source === "demo" ? "demo" : "live",
       detail: `Overrode engine decision ${existing.result.decision} to ${parsed.data.decision}. Note: ${parsed.data.note}`,
     });
 
     res.status(200).json(updated);
   });
 
-  app.get("/api/stats", (_req: Request, res: Response) => {
-    res.status(200).json(stats());
+  app.get("/api/stats", (req: Request, res: Response) => {
+    res.status(200).json(stats(shouldIncludeDemo(req)));
   });
 
-  app.get("/api/audit", (_req: Request, res: Response) => {
-    res.status(200).json(listAudit());
+  app.get("/api/audit", (req: Request, res: Response) => {
+    res.status(200).json(listAudit(shouldIncludeDemo(req)));
   });
 
   app.post("/api/seed", (_req: Request, res: Response) => {
+    const existingDemo = countDemoCases();
+    if (existingDemo > 0) {
+      res.status(409).json({
+        error: "DEMO_ALREADY_LOADED",
+        demoCount: existingDemo,
+      });
+      return;
+    }
+
     const seeded = seedDatabase();
     res.status(200).json({ seeded: seeded.length, cases: seeded });
+  });
+
+  app.post("/api/seed/remove-demo", (req: Request, res: Response) => {
+    const parsed = RemoveDemoBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "CONFIRMATION_REQUIRED",
+        message: 'Must send { confirm: "REMOVE DEMO DATA" } exactly.',
+      });
+      return;
+    }
+
+    const removed = removeDemoCases();
+    res.status(200).json(removed);
   });
 
   const handleJsonSyntaxError: ErrorRequestHandler = (

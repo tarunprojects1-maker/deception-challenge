@@ -1,6 +1,7 @@
 export {
   DEMO_CASE,
   type CaseInput,
+  type CaseSource,
   type Claim,
   type Decision,
   type EngineResult,
@@ -54,6 +55,7 @@ export interface StoredCase {
   decisiveFactor: DecisiveFactor;
   simulatedActions: SimulatedAction[];
   status: CaseStatus;
+  source?: import("../../shared/types").CaseSource;
   reviewerNote: string | null;
   overrideDecision: "approve" | "reject" | "escalate" | null;
   createdAt: string;
@@ -66,10 +68,12 @@ export interface AuditEntry {
   caseId: string;
   event: string;
   detail: string;
+  source?: import("../../shared/types").CaseSource;
 }
 
 export interface StoreStats {
   total: number;
+  demoCount: number;
   byStatus: Record<CaseStatus, number>;
   byDecision: Record<import("../../shared/types").Decision, number>;
 }

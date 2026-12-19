@@ -1,6 +1,13 @@
 import { useEffect, useState, type ChangeEvent } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { fetchLibrary, importCsvs } from "../api";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  ApiError,
+  fetchLibrary,
+  fetchStats,
+  importCsvs,
+  removeDemoData,
+  seedData,
+} from "../api";
 import { MotionButton } from "../components/MotionButton";
 import { useAppContext } from "../context/AppContext";
 import type {
@@ -8,6 +15,8 @@ import type {
   LibraryCounts,
   LibraryResponse,
 } from "../types";
+
+const REMOVE_CONFIRM_PHRASE = "REMOVE DEMO DATA";
 
 type FileKind = "policies" | "transactions" | "register";
 
@@ -24,7 +33,14 @@ export function DataLibraryPage() {
   const { dataVersion, bumpDataVersion, pushToast } = useAppContext();
   const prefersReducedMotion = useReducedMotion();
   const [library, setLibrary] = useState<LibraryResponse | null>(null);
+  const [demoCount, setDemoCount] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  const [dangerOpen, setDangerOpen] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmInput, setConfirmInput] = useState("");
+  const [removing, setRemoving] = useState(false);
 
   const [selectedFiles, setSelectedFiles] = useState<
     Partial<Record<FileKind, { name: string; text: string }>>
@@ -39,9 +55,11 @@ export function DataLibraryPage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    fetchLibrary()
-      .then((data) => {
-        if (active) setLibrary(data);
+    Promise.all([fetchLibrary(), fetchStats(false)])
+      .then(([data, stats]) => {
+        if (!active) return;
+        setLibrary(data);
+        setDemoCount(stats.demoCount ?? 0);
       })
       .catch((err) => {
         if (!active) return;
@@ -57,6 +75,51 @@ export function DataLibraryPage() {
       active = false;
     };
   }, [dataVersion, pushToast]);
+
+  async function handleLoadDemo() {
+    setSeeding(true);
+    try {
+      const res = await seedData();
+      bumpDataVersion();
+      pushToast(`Loaded ${res.seeded} demo cases.`, "success");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        bumpDataVersion();
+        pushToast("Demo data is already loaded.", "info");
+      } else {
+        pushToast(
+          err instanceof Error ? err.message : "Failed to load demo data.",
+          "error",
+        );
+      }
+    } finally {
+      setSeeding(false);
+    }
+  }
+
+  async function handleConfirmRemoveDemo() {
+    if (confirmInput !== REMOVE_CONFIRM_PHRASE) {
+      return;
+    }
+    setRemoving(true);
+    try {
+      const res = await removeDemoData(confirmInput);
+      setConfirmOpen(false);
+      setConfirmInput("");
+      bumpDataVersion();
+      pushToast(
+        `Removed ${res.removedCases} demo case(s). Live data and library were kept.`,
+        "success",
+      );
+    } catch (err) {
+      pushToast(
+        err instanceof Error ? err.message : "Failed to remove demo data.",
+        "error",
+      );
+    } finally {
+      setRemoving(false);
+    }
+  }
 
   async function handleFileChange(
     kind: FileKind,
@@ -397,6 +460,163 @@ export function DataLibraryPage() {
           </div>
         </div>
       )}
+
+      {/* Danger zone (collapsed by default) */}
+      <section className="dd-panel overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setDangerOpen((prev) => !prev)}
+          aria-expanded={dangerOpen}
+          className="flex w-full items-center justify-between px-5 py-4 text-left transition hover:bg-black/[0.03] dark:hover:bg-white/[0.03]"
+        >
+          <div>
+            <h3 className="dd-text-primary text-sm font-bold">Danger zone</h3>
+            <p className="dd-text-muted text-xs">
+              Manage optional demo cases separately from live data and this
+              library.
+            </p>
+          </div>
+          <span className="dd-text-muted font-mono text-xs font-semibold">
+            {dangerOpen ? "Hide" : "Show"}
+          </span>
+        </button>
+
+        <AnimatePresence initial={false}>
+          {dangerOpen && (
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.22 }}
+              className="overflow-hidden border-t border-slate-200/60 dark:border-white/10"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+                {demoCount === 0 ? (
+                  <>
+                    <div className="max-w-lg text-xs">
+                      <div className="dd-text-primary font-semibold">
+                        Load demo data
+                      </div>
+                      <p className="dd-text-muted mt-1">
+                        Adds 12 sample cases tagged as DEMO. Hidden from default
+                        views until you turn on Include demo data. Does not
+                        modify the data library.
+                      </p>
+                    </div>
+                    <MotionButton
+                      type="button"
+                      onClick={handleLoadDemo}
+                      disabled={seeding}
+                      className="dd-btn-primary px-4 py-2 text-xs font-bold disabled:opacity-60"
+                    >
+                      {seeding ? "Loading..." : "Load demo data"}
+                    </MotionButton>
+                  </>
+                ) : (
+                  <>
+                    <div className="max-w-lg text-xs">
+                      <div className="dd-text-primary font-semibold">
+                        Remove demo data ({demoCount} demo case
+                        {demoCount === 1 ? "" : "s"})
+                      </div>
+                      <p className="dd-text-muted mt-1">
+                        Deletes only cases tagged as DEMO and their matching
+                        audit entries. Live cases and the data library are kept.
+                      </p>
+                    </div>
+                    <MotionButton
+                      type="button"
+                      onClick={() => {
+                        setConfirmInput("");
+                        setConfirmOpen(true);
+                      }}
+                      className="dd-badge dd-badge-reject cursor-pointer px-4 py-2.5 text-xs font-bold"
+                    >
+                      Remove demo data
+                    </MotionButton>
+                  </>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </section>
+
+      {/* Confirm remove demo dialog */}
+      <AnimatePresence>
+        {confirmOpen && (
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="remove-demo-title"
+          >
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="dd-panel w-full max-w-md space-y-4 p-6"
+            >
+              <div>
+                <h3
+                  id="remove-demo-title"
+                  className="dd-text-primary text-lg font-extrabold"
+                >
+                  Remove demo data
+                </h3>
+                <p className="dd-text-muted mt-1.5 text-xs leading-relaxed">
+                  This will remove{" "}
+                  <span className="dd-text-primary font-bold">
+                    {demoCount} demo case{demoCount === 1 ? "" : "s"}
+                  </span>{" "}
+                  and their matching audit entries. Your live cases and the data
+                  library will be kept untouched.
+                </p>
+              </div>
+
+              <label className="dd-text-muted block text-xs font-semibold">
+                Type{" "}
+                <code className="dd-text-primary rounded bg-black/10 px-1.5 py-0.5 font-mono dark:bg-white/10">
+                  {REMOVE_CONFIRM_PHRASE}
+                </code>{" "}
+                to confirm
+                <input
+                  type="text"
+                  value={confirmInput}
+                  onChange={(e) => setConfirmInput(e.target.value)}
+                  placeholder={REMOVE_CONFIRM_PHRASE}
+                  autoFocus
+                  className="dd-input mt-2 w-full px-3.5 py-2 font-mono text-xs"
+                />
+              </label>
+
+              <div className="flex items-center justify-end gap-2.5">
+                <MotionButton
+                  type="button"
+                  onClick={() => {
+                    setConfirmOpen(false);
+                    setConfirmInput("");
+                  }}
+                  className="dd-btn-secondary px-4 py-2 text-xs font-semibold"
+                >
+                  Cancel
+                </MotionButton>
+                <MotionButton
+                  type="button"
+                  onClick={handleConfirmRemoveDemo}
+                  disabled={confirmInput !== REMOVE_CONFIRM_PHRASE || removing}
+                  className="dd-badge dd-badge-reject cursor-pointer px-4 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {removing ? "Removing..." : "Confirm remove"}
+                </MotionButton>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
