@@ -144,7 +144,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <MotionButton
               type="button"
               onClick={toggleDarkMode}
-              className="dd-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold md:hidden"
+              className="dd-btn-secondary dd-sidebar-theme-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold md:hidden"
               aria-pressed={darkMode}
             >
               {darkMode ? "Light mode" : "Dark mode"}
@@ -183,7 +183,9 @@ export function Layout({ children }: { children: ReactNode }) {
                     to={item.to}
                     end={item.end}
                     className={`relative z-10 flex items-center gap-3 whitespace-nowrap rounded-[15px] px-2 py-1.5 text-xs font-semibold transition-colors ${
-                      isActive ? "dd-text-primary" : "dd-text-muted"
+                      isActive
+                        ? "dd-text-primary dd-nav-link-active"
+                        : "dd-text-muted dd-nav-link-inactive"
                     }`}
                   >
                     <span className="dd-icon-box">{item.icon}</span>
@@ -196,9 +198,9 @@ export function Layout({ children }: { children: ReactNode }) {
 
           <div className="flex flex-wrap items-center gap-2 px-4 py-3 md:flex-col md:items-stretch md:gap-2 md:p-4">
             {username && (
-              <div className="dd-text-muted hidden rounded-xl bg-black/5 px-3 py-1.5 text-[11px] font-medium dark:bg-white/10 md:block">
+              <div className="dd-text-muted dd-signed-in-bar hidden rounded-xl bg-black/5 px-3 py-1.5 text-[11px] font-medium dark:bg-white/10 md:block">
                 Signed in as{" "}
-                <span className="dd-text-primary font-mono font-semibold">
+                <span className="dd-text-primary dd-signed-in-user font-mono font-semibold">
                   {username}
                 </span>
               </div>
@@ -208,7 +210,7 @@ export function Layout({ children }: { children: ReactNode }) {
               type="button"
               onClick={handleSeed}
               disabled={seeding}
-              className="dd-btn-secondary px-3.5 py-2 text-xs font-semibold disabled:opacity-60"
+              className="dd-btn-secondary dd-sidebar-seed-btn px-3.5 py-2 text-xs font-semibold disabled:opacity-60"
             >
               {seeding ? "Loading..." : "Load seed data"}
             </MotionButton>
@@ -216,7 +218,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <MotionButton
               type="button"
               onClick={toggleDarkMode}
-              className="dd-btn-secondary hidden items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold md:inline-flex"
+              className="dd-btn-secondary dd-sidebar-theme-btn hidden items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold md:inline-flex"
               aria-pressed={darkMode}
             >
               {darkMode ? "Light mode" : "Dark mode"}
@@ -225,7 +227,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <MotionButton
               type="button"
               onClick={signOut}
-              className="dd-btn-secondary px-3.5 py-2 text-xs font-semibold"
+              className="dd-btn-secondary dd-sidebar-signout-btn px-3.5 py-2 text-xs font-semibold"
             >
               Sign out
             </MotionButton>

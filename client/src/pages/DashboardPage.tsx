@@ -17,10 +17,10 @@ const DECISION_BAR_META: Array<{
   label: string;
   barVar: string;
 }> = [
-  { key: "approve", label: "Approve", barVar: "var(--dd-approve-text)" },
-  { key: "reject", label: "Reject", barVar: "var(--dd-reject-text)" },
-  { key: "request_info", label: "Request info", barVar: "var(--dd-request-text)" },
-  { key: "escalate", label: "Escalate", barVar: "var(--dd-escalate-text)" },
+  { key: "approve", label: "Approve", barVar: "var(--dd-approve-bar)" },
+  { key: "reject", label: "Reject", barVar: "var(--dd-reject-bar)" },
+  { key: "request_info", label: "Request info", barVar: "var(--dd-request-bar)" },
+  { key: "escalate", label: "Escalate", barVar: "var(--dd-escalate-bar)" },
 ];
 
 export function DashboardPage() {
@@ -150,7 +150,7 @@ export function DashboardPage() {
 
         <Link
           to="/new"
-          className="dd-btn-primary inline-flex items-center px-5 py-2.5 text-xs font-bold transition hover:-translate-y-0.5 active:scale-[0.98]"
+          className="dd-btn-primary dd-header-primary-btn inline-flex items-center px-5 py-2.5 text-xs font-bold transition hover:-translate-y-0.5 active:scale-[0.98]"
         >
           New case
         </Link>
@@ -174,7 +174,7 @@ export function DashboardPage() {
             <div className="dd-text-muted text-[10px] font-bold uppercase tracking-wider">
               {kpi.label}
             </div>
-            <div className="dd-text-primary mt-1.5 text-2xl font-extrabold tracking-tight">
+            <div className="dd-text-primary dd-kpi-value mt-1.5 text-2xl font-extrabold tracking-tight">
               <CountUp value={kpi.value} />
             </div>
           </motion.div>

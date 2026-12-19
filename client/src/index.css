@@ -28,12 +28,16 @@
   /* Decision badge colors (light) */
   --dd-approve-text: #16865c;
   --dd-approve-bg: #e8f6ef;
+  --dd-approve-bar: #16865c;
   --dd-reject-text: #c84b4b;
   --dd-reject-bg: #fff0ef;
+  --dd-reject-bar: #c84b4b;
   --dd-request-text: #a96b0b;
   --dd-request-bg: #fff5df;
+  --dd-request-bar: #a96b0b;
   --dd-escalate-text: #7651b5;
   --dd-escalate-bg: #f1ebfb;
+  --dd-escalate-bar: #7651b5;
 }
 
 html.dark {
@@ -382,4 +386,129 @@ main .border-b {
 }
 main .divide-y > :not(:first-child) {
   border-color: var(--dd-divider);
+}
+
+/* ============================================================
+   Dark-mode-only contrast and hierarchy refinements
+   (Light mode remains completely unchanged.)
+   ============================================================ */
+
+/* 1. High-contrast decision & status chips (dark mode only) */
+html.dark {
+  --dd-approve-bg: #5fd3a0;
+  --dd-approve-text: #0b1020;
+  --dd-approve-bar: #5fd3a0;
+  --dd-reject-bg: #ff8a8a;
+  --dd-reject-text: #0b1020;
+  --dd-reject-bar: #ff8a8a;
+  --dd-request-bg: #f5c56b;
+  --dd-request-text: #0b1020;
+  --dd-request-bar: #f5c56b;
+  --dd-escalate-bg: #b99bff;
+  --dd-escalate-text: #0b1020;
+  --dd-escalate-bar: #b99bff;
+  --dd-muted: #a7adc3;
+  --dd-divider: rgba(255, 255, 255, 0.06);
+  color-scheme: dark;
+}
+
+/* 2. Active & inactive sidebar nav items (dark mode only) */
+html.dark .dd-nav-active-pill {
+  background-color: rgba(139, 150, 255, 0.22);
+  box-shadow: inset 3px 0 0 #8b96ff;
+}
+
+html.dark .dd-nav-link-active {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+html.dark .dd-nav-link-active .dd-icon-box {
+  color: #ffffff;
+}
+
+html.dark .dd-nav-link-inactive {
+  color: #9aa1b8;
+}
+
+html.dark .dd-nav-link-inactive .dd-icon-box {
+  color: #9aa1b8;
+}
+
+/* 3. Sidebar button hierarchy (dark mode only) */
+html.dark .dd-sidebar-seed-btn {
+  background-color: #e8eaf3;
+  color: #0b1020;
+  border: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+
+html.dark .dd-sidebar-seed-btn:hover {
+  color: #0b1020;
+  filter: brightness(0.95);
+}
+
+html.dark .dd-sidebar-theme-btn {
+  background-color: transparent;
+  color: #c8cdde;
+  border: none;
+  box-shadow: inset 0 0 0 1px rgba(200, 205, 222, 0.28);
+}
+
+html.dark .dd-sidebar-theme-btn:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+html.dark .dd-sidebar-signout-btn {
+  background-color: transparent;
+  color: #9aa1b8;
+  border: none;
+  box-shadow: inset 0 0 0 1px rgba(154, 161, 184, 0.22);
+}
+
+html.dark .dd-sidebar-signout-btn:hover {
+  color: #c8cdde;
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+/* 4. Signed-in bar (dark mode only) */
+html.dark .dd-signed-in-bar {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #d8dcea;
+}
+
+html.dark .dd-signed-in-bar .dd-signed-in-user {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* 5. Dashboard header primary button (dark mode only — avoids overpowering title) */
+html.dark .dd-header-primary-btn {
+  background-color: rgba(139, 150, 255, 0.24);
+  color: #f4f6fb;
+  box-shadow: inset 0 0 0 1px rgba(139, 150, 255, 0.45), 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+html.dark .dd-header-primary-btn:hover {
+  background-color: rgba(139, 150, 255, 0.34);
+}
+
+/* 6. Text contrast & table rows (dark mode only) */
+html.dark main h2 {
+  color: #f4f6fb;
+}
+
+html.dark .dd-kpi-value {
+  color: #ffffff;
+}
+
+html.dark main table tbody tr,
+html.dark main table tbody td {
+  color: #d8dcea;
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+html.dark main table tbody tr {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
