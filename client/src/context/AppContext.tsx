@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { checkSession, loginRequest, logoutRequest } from "../api";
+import { loginRequest, logoutRequest } from "../api";
 
 export type ToastTone = "success" | "error" | "info";
 export type AuthState = "checking" | "authenticated" | "unauthenticated";
@@ -30,6 +30,7 @@ interface AppContextValue {
   dismissToast: (id: number) => void;
   authState: AuthState;
   username: string | null;
+  enterApp: () => void;
   signIn: (username: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -41,7 +42,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [includeDemo, setIncludeDemo] = useState(false);
   const [dataVersion, setDataVersion] = useState(0);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const [authState, setAuthState] = useState<AuthState>("checking");
+  const [authState, setAuthState] = useState<AuthState>("unauthenticated");
   const [username, setUsername] = useState<string | null>(null);
   const nextIdRef = useRef(1);
 
@@ -50,24 +51,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
   }, [darkMode]);
-
-  useEffect(() => {
-    let active = true;
-    checkSession()
-      .then((res) => {
-        if (!active) return;
-        setUsername(res.username);
-        setAuthState("authenticated");
-      })
-      .catch(() => {
-        if (!active) return;
-        setUsername(null);
-        setAuthState("unauthenticated");
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const toggleDarkMode = useCallback(() => {
     setDarkMode((prev) => !prev);
@@ -115,6 +98,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const enterApp = useCallback(() => {
+    setUsername(null);
+    setAuthState("authenticated");
+  }, []);
+
   const signIn = useCallback(async (user: string, pass: string) => {
     const res = await loginRequest(user, pass);
     setUsername(res.username);
@@ -124,6 +112,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     try {
       await logoutRequest();
+    } catch {
+      // Ignore logout failure in open mode
     } finally {
       setUsername(null);
       setAuthState("unauthenticated");
@@ -144,6 +134,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         dismissToast,
         authState,
         username,
+        enterApp,
         signIn,
         signOut,
       }}

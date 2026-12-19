@@ -1,9 +1,7 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ApiError } from "../api";
 import { AboutButton } from "../components/AboutButton";
 import { LoginArt } from "../components/LoginArt";
-import { Logo } from "../components/Logo";
 import { MotionButton } from "../components/MotionButton";
 import { useAppContext } from "../context/AppContext";
 
@@ -92,34 +90,8 @@ const FEATURE_TILES: FeatureTile[] = [
 ];
 
 export function LoginPage() {
-  const { darkMode, toggleDarkMode, signIn } = useAppContext();
+  const { darkMode, toggleDarkMode, enterApp } = useAppContext();
   const prefersReducedMotion = useReducedMotion();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-
-    try {
-      await signIn(username.trim(), password);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        setError("Invalid username or password.");
-      } else {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Unable to sign in. Please try again.",
-        );
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   return (
     <div className={darkMode ? "dark" : ""}>
@@ -216,7 +188,7 @@ export function LoginPage() {
             ))}
           </div>
 
-          {/* Glass sign-in card (no border) */}
+          {/* Get started action */}
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -225,68 +197,18 @@ export function LoginPage() {
                 ? { duration: 0 }
                 : { duration: 0.45, ease: "easeOut" }
             }
-            className="dd-login-card mt-8 w-full max-w-sm p-7"
+            className="mt-10 flex flex-col items-center gap-3"
           >
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="shrink-0 whitespace-nowrap text-lg font-bold tracking-tight text-[#1E2A44] dark:text-white">
-                Sign in
-              </h2>
-              <div className="shrink-0 whitespace-nowrap">
-                <Logo size="sm" />
-              </div>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                Username
-                <input
-                  type="text"
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  className="dd-login-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
-                />
-              </label>
-
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                Password
-                <input
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="dd-login-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
-                />
-              </label>
-
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-xl bg-rose-500/15 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:bg-rose-500/20 dark:text-rose-200"
-                >
-                  {error}
-                </div>
-              )}
-
-              <MotionButton
-                type="submit"
-                disabled={submitting}
-                className="w-full rounded-xl bg-[#262B40] px-4 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-[#1E2336] disabled:opacity-60 dark:bg-indigo-600 dark:hover:bg-indigo-500"
-              >
-                {submitting ? "Signing in..." : "Sign in"}
-              </MotionButton>
-
-              <p className="pt-1 text-center text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Judges: API{" "}
-                <code className="font-mono font-semibold text-slate-700 dark:text-slate-200">
-                  POST /api/deception-challenge
-                </code>{" "}
-                needs no login. Use the demo credentials provided in the
-                submission notes to open the full desk.
-              </p>
-            </form>
+            <MotionButton
+              type="button"
+              onClick={enterApp}
+              className="dd-btn-primary rounded-2xl bg-[#262B40] px-10 py-3.5 text-base font-bold text-white shadow-xl transition hover:bg-[#1E2336] dark:bg-indigo-600 dark:hover:bg-indigo-500"
+            >
+              Get started →
+            </MotionButton>
+            <p className="text-center text-xs text-slate-500 dark:text-slate-400">
+              No login required · Instant access for reviewers and judges
+            </p>
           </motion.div>
         </div>
       </div>

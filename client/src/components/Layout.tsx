@@ -206,7 +206,7 @@ export function Layout({ children }: { children: ReactNode }) {
               onClick={signOut}
               className="dd-btn-secondary dd-sidebar-signout-btn px-3.5 py-2 text-xs font-semibold"
             >
-              Sign out
+              Back to welcome
             </MotionButton>
           </div>
         </aside>

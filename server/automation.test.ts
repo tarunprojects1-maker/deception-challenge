@@ -120,11 +120,11 @@ describe("automation features", () => {
     expect(ticket?.citedIds).toEqual(["REG-0", "REG-7"]);
   });
 
-  it("protects automation endpoints behind auth", async () => {
+  it("serves automation endpoints in open access mode", async () => {
     const app = createApp();
-    expect((await request(app).get("/api/automation/inbox")).status).toBe(401);
-    expect((await request(app).post("/api/automation/inbox/run")).status).toBe(401);
-    expect((await request(app).post("/api/automation/self-test")).status).toBe(401);
+    expect((await request(app).get("/api/automation/inbox")).status).toBe(200);
+    expect((await request(app).post("/api/automation/inbox/run")).status).toBe(200);
+    expect((await request(app).post("/api/automation/self-test")).status).toBe(200);
   });
 
   it("auto-processes CSV files dropped into inbox/, writes outbox results, and handles bad headers", async () => {
