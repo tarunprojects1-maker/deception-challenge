@@ -89,90 +89,61 @@ body,
   color: var(--dd-muted);
 }
 
-/* Blurred drifting background blobs */
+/* Blurred drifting background blobs (login-style glass depth on all pages) */
 .dd-bg-layer {
   background-color: var(--dd-bg);
   transition: background-color 220ms ease;
 }
 
-.dd-blob {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(76px);
+.dd-app-blob {
+  filter: blur(58px);
   will-change: transform;
   pointer-events: none;
 }
 
-.dd-blob-one {
-  width: 38rem;
-  height: 38rem;
-  top: -10rem;
-  left: -8rem;
-  background: var(--dd-blob-1);
-  opacity: var(--dd-blob-1-opacity);
+.dd-app-blob-coral {
+  opacity: 0.62;
 }
 
-.dd-blob-two {
-  width: 36rem;
-  height: 36rem;
-  bottom: -10rem;
-  right: -8rem;
-  background: var(--dd-blob-2);
-  opacity: var(--dd-blob-2-opacity);
+.dd-app-blob-lavender {
+  opacity: 0.68;
 }
 
-@keyframes dd-drift-one {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(60px, 50px, 0) scale(1.06);
-  }
+.dd-app-blob-accent {
+  opacity: 0.18;
 }
 
-@keyframes dd-drift-two {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-65px, -45px, 0) scale(1.07);
-  }
+html.dark .dd-app-blob-coral {
+  opacity: 0.34;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .dd-blob-one {
-    animation: dd-drift-one 30s ease-in-out infinite;
-  }
-  .dd-blob-two {
-    animation: dd-drift-two 36s ease-in-out infinite;
-  }
+html.dark .dd-app-blob-lavender {
+  opacity: 0.3;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dd-blob {
-    animation: none;
-  }
+html.dark .dd-app-blob-accent {
+  opacity: 0.22;
 }
 
-/* Borderless glass panel token (applies to .dd-glass / .dd-panel and white cards) */
+/* Borderless glass panel token (matches login frosted glass across all pages) */
 .dd-glass,
 .dd-panel,
 .rounded-2xl.bg-white {
-  background-color: var(--dd-glass-bg);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  box-shadow: var(--dd-glass-shadow);
-  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 20px 60px rgba(30, 42, 68, 0.12);
+  border-radius: 20px;
   border: none;
 }
 
 .dark .dd-glass,
 .dark .dd-panel,
 .dark .rounded-2xl.bg-white {
-  background-color: var(--dd-glass-bg);
-  box-shadow: var(--dd-glass-shadow);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
   border: none;
 }
 

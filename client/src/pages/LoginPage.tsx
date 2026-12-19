@@ -135,27 +135,38 @@ export function LoginPage() {
         </MotionButton>
 
         <div className="relative z-10 flex w-full max-w-2xl flex-col items-center">
-          {/* Title: DECISION DESK with per-letter fade-in (40 ms apart) */}
+          {/* Title: DECISION DESK with per-letter fade-in (40 ms apart), keeping words intact */}
           <h1
-            className="text-center text-3xl font-extrabold uppercase tracking-[0.2em] text-[#1E2A44] dark:text-slate-100 sm:text-4xl md:text-5xl md:tracking-[0.24em]"
+            className="flex flex-wrap items-center justify-center gap-x-[0.55em] text-center text-3xl font-extrabold uppercase tracking-[0.2em] text-[#1E2A44] dark:text-slate-100 sm:text-4xl md:text-5xl md:tracking-[0.24em]"
             aria-label={TITLE_TEXT}
           >
-            {TITLE_TEXT.split("").map((char, idx) => (
-              <motion.span
-                key={idx}
-                aria-hidden="true"
-                initial={prefersReducedMotion ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={
-                  prefersReducedMotion
-                    ? { duration: 0 }
-                    : { duration: 0.28, delay: idx * 0.04, ease: "easeOut" }
-                }
-                className="inline-block"
-              >
-                {char === " " ? "\u00A0" : char}
-              </motion.span>
-            ))}
+            {TITLE_TEXT.split(" ").map((word, wIdx) => {
+              const offset = wIdx === 0 ? 0 : TITLE_TEXT.indexOf(" ") + 1;
+              return (
+                <span key={word} className="inline-flex whitespace-nowrap">
+                  {word.split("").map((char, cIdx) => (
+                    <motion.span
+                      key={cIdx}
+                      aria-hidden="true"
+                      initial={prefersReducedMotion ? false : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : {
+                              duration: 0.28,
+                              delay: (offset + cIdx) * 0.04,
+                              ease: "easeOut",
+                            }
+                      }
+                      className="inline-block"
+                    >
+                      {char}
+                    </motion.span>
+                  ))}
+                </span>
+              );
+            })}
           </h1>
 
           {/* Subtitle */}
@@ -204,11 +215,13 @@ export function LoginPage() {
             }
             className="dd-login-card mt-8 w-full max-w-sm p-7"
           >
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <h2 className="text-lg font-bold tracking-tight text-[#1E2A44] dark:text-white">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="shrink-0 whitespace-nowrap text-lg font-bold tracking-tight text-[#1E2A44] dark:text-white">
                 Sign in
               </h2>
-              <Logo size="sm" />
+              <div className="shrink-0 whitespace-nowrap">
+                <Logo size="sm" />
+              </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
