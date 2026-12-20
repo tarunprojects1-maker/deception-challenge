@@ -110,7 +110,7 @@ export function LoginPage() {
           </MotionButton>
         </div>
 
-        <div className="relative z-10 flex w-full max-w-5xl flex-col items-center">
+        <main className="relative z-10 flex w-full max-w-5xl flex-col items-center">
           {/* Title: larger DECISION DESK with per-letter fade-in + passing light wave */}
           <h1
             className="flex flex-wrap items-center justify-center gap-x-[0.55em] text-center text-4xl font-extrabold uppercase tracking-[0.14em] text-[#1E2A44] dark:text-slate-100 sm:text-5xl md:text-6xl lg:text-7xl md:tracking-[0.2em]"
@@ -210,7 +210,7 @@ export function LoginPage() {
               No login required · Instant access for reviewers and judges
             </p>
           </motion.div>
-        </div>
+        </main>
       </div>
     </div>
   );

@@ -1,0 +1,24 @@
+# Decision Desk — Deception Challenge
+
+> A deterministic refund decision desk that strictly separates verified system records from unverified requester claims. No external LLM/AI API keys or login walls are required.
+
+## Live & Source Links
+- Live App: https://deception-challenge.onrender.com
+- GitHub Repository: https://github.com/tarunprojects1-maker/deception-challenge
+- AI-Usage Log: https://github.com/tarunprojects1-maker/deception-challenge/blob/main/PROMPTS.md
+
+## Public API Endpoints
+- `GET /api/health` — Returns `{"status":"ok"}`
+- `POST /api/deception-challenge` — Pure deterministic decision engine endpoint (returns `decision`, `reasonCode`, `evidenceIds`, `missingFields`, `unverifiedClaims`, `explanation`, and `trace`)
+- `POST /api/automation/self-test` — Runs 14 live paired, boundary, and adversarial deception tests
+
+## Web Routes
+- `/` — Welcome screen (tap "Get started") and Dashboard
+- `/new` — Create a single refund case (Manual or Library mode)
+- `/cases/:id` — Case review, evidence cards, draft customer reply, escalation ticket, and override panel
+- `/batch` — Bulk CSV batch checking (up to 2,000 rows) and formula-safe CSV export
+- `/queue` — Escalated and awaiting-info human review queue
+- `/lab` — Side-by-side Paired lab presets
+- `/automation` — Zero-touch auto-triage, 5s inbox/outbox CSV watcher, and 14-test self-test runner
+- `/library` — Upload `policies.csv`, `transactions.csv`, and `register.csv`
+- `/audit` — Searchable chronological audit log

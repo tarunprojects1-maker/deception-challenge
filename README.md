@@ -9,6 +9,24 @@ A deterministic refund decision desk that strictly separates **verified system r
 
 ---
 
+## How to Operate (Quick Guide for Judges & Evaluators)
+
+No login, password, or API key is required.
+
+1. **Enter the app:** Open https://deception-challenge.onrender.com (or `http://localhost:3001`) and tap **`Get started →`**.
+2. **Load sample cases instantly:** On **Dashboard** (`/`), check **`Show demo data`** to load the 12 seeded demo cases (`0 live` → `0 + 12 = 12`). Uncheck it anytime to return to live-only cases.
+3. **Test paired cases:** Open **Paired lab** (`/lab`) and click through all 4 presets to confirm the outcome changes strictly when a verified record changes (`REJECT` vs `APPROVE`, `REQUEST INFO`, `ESCALATE`, day 14 vs day 15).
+4. **Upload real sample CSVs (in this order):**
+   - Go to **Data library** (`/library`) and upload `samples/policies.csv`, `samples/transactions.csv`, and `samples/register.csv`.
+   - Go to **Batch checking** (`/batch`) and upload `samples/requests.csv` (30 rows: **28 valid + 2 flagged errors with line numbers**), then click **Download results CSV**.
+5. **Run the automated judge self-test:** Open **Automation** (`/automation`) and click **Run 14-test self-test** → confirms **`14/14` passed (`100%` accuracy, `100%` deception resistance)**.
+6. **Test the public Judge API directly:**
+   - `GET https://deception-challenge.onrender.com/api/health` → `{"status":"ok"}`
+   - `POST https://deception-challenge.onrender.com/api/deception-challenge` with a `CaseInput` JSON payload.
+7. **Inspect or delete data safely:** Open any case to see evidence cards, trace timeline, draft reply, escalation ticket, and **Delete case**. Use **Batch checking → Delete** for batches, **Data library → Clear** for CSVs, or **Danger zone** for bulk cleanup.
+
+---
+
 ## Project Map (Each Folder Has Its Own Manual)
 
 | Folder | What It Contains | Folder README |
