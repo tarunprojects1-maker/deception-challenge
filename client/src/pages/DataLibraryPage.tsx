@@ -263,7 +263,13 @@ export function DataLibraryPage() {
       setImportStatus("ok");
       setImportErrors([]);
       bumpDataVersion();
-      pushToast("CSV data validated and saved to data library.", "success");
+      const updatedCount = res.data.reevaluated?.updated ?? 0;
+      pushToast(
+        updatedCount > 0
+          ? `CSV data saved and ${updatedCount} live case(s) automatically re-evaluated.`
+          : "CSV data validated and saved to data library.",
+        "success",
+      );
     } catch (err) {
       setImportStatus("error");
       pushToast(

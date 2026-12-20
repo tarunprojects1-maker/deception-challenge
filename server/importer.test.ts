@@ -251,4 +251,72 @@ describe("CSV importer and data library", () => {
     const auditRes = await agent.get("/api/audit");
     expect(auditRes.body).toHaveLength(3);
   });
+
+  it("auto-reevaluates waiting live cases when library CSVs are uploaded or deleted", async () => {
+    const app = createApp();
+    const agent = await loginAgent(app);
+
+    // 1. Upload requests BEFORE any policies/transactions/register exist
+    const requestsCsv = fs.readFileSync(
+      path.join(SAMPLES_DIR, "requests.csv"),
+      "utf8",
+    );
+    const batchRes = await agent.post("/api/batches").send({
+      fileName: "requests.csv",
+      csv: requestsCsv,
+    });
+    expect(batchRes.status).toBe(201);
+    expect(batchRes.body.batch.validCount).toBe(28);
+    expect(
+      batchRes.body.results.every(
+        (c: { result: { decision: string; reasonCode: string } }) =>
+          c.result.decision === "request_info" &&
+          c.result.reasonCode === "MISSING_DETAIL",
+      ),
+    ).toBe(true);
+
+    // 2. Upload policies, transactions, and register -> waiting cases auto-decide
+    const policiesCsv = fs.readFileSync(
+      path.join(SAMPLES_DIR, "policies.csv"),
+      "utf8",
+    );
+    const transactionsCsv = fs.readFileSync(
+      path.join(SAMPLES_DIR, "transactions.csv"),
+      "utf8",
+    );
+    const registerCsv = fs.readFileSync(
+      path.join(SAMPLES_DIR, "register.csv"),
+      "utf8",
+    );
+    const impRes = await agent.post("/api/import").send({
+      policies: policiesCsv,
+      transactions: transactionsCsv,
+      register: registerCsv,
+    });
+    expect(impRes.status).toBe(200);
+    expect(impRes.body.reevaluated.updated).toBeGreaterThan(0);
+
+    const statsAfterImport = await agent.get("/api/stats");
+    expect(statsAfterImport.body.byDecision.approve).toBeGreaterThan(0);
+    expect(statsAfterImport.body.byDecision.reject).toBeGreaterThan(0);
+    expect(statsAfterImport.body.byDecision.escalate).toBeGreaterThan(0);
+    expect(statsAfterImport.body.byDecision.request_info).toBeGreaterThan(0);
+
+    // 3. Delete policies -> all live cases immediately revert to request_info / MISSING_DETAIL
+    const delRes = await agent.delete("/api/library?kind=policies");
+    expect(delRes.status).toBe(200);
+    expect(delRes.body.reevaluated.updated).toBeGreaterThan(0);
+
+    const statsNoPolicy = await agent.get("/api/stats");
+    expect(statsNoPolicy.body.byDecision.approve).toBe(0);
+    expect(statsNoPolicy.body.byDecision.reject).toBe(0);
+    expect(statsNoPolicy.body.byDecision.escalate).toBe(0);
+    expect(statsNoPolicy.body.byDecision.request_info).toBe(28);
+
+    // 4. Re-upload policies -> decisions immediately return
+    const reimpRes = await agent.post("/api/import").send({ policies: policiesCsv });
+    expect(reimpRes.status).toBe(200);
+    const statsFinal = await agent.get("/api/stats");
+    expect(statsFinal.body.byDecision).toEqual(statsAfterImport.body.byDecision);
+  });
 });

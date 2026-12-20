@@ -692,12 +692,14 @@ export function createApp(options: AppOptions = {}) {
     } else {
       saved = clearLibrary();
     }
+    const reeval = reevaluateLiveCasesAgainstLibrary(runDecision);
     res.status(200).json({
       counts: {
         policies: saved.policies.length,
         transactions: saved.transactions.length,
         register: saved.register.length,
       },
+      reevaluated: reeval,
       policies: saved.policies,
       transactions: saved.transactions,
       register: saved.register,

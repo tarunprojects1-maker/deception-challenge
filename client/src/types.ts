@@ -193,6 +193,10 @@ export interface LibraryResponse {
 
 export interface ImportResponse {
   counts: LibraryCounts;
+  reevaluated?: {
+    checked: number;
+    updated: number;
+  };
   errors: CsvRowError[];
   library?: {
     policies: import("../../shared/types").Policy[];
