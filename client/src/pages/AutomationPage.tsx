@@ -371,7 +371,7 @@ export function AutomationPage() {
                 <span className="font-semibold">Data library</span> /{" "}
                 <span className="font-semibold">Batch checking</span>, create a
                 case on <span className="font-semibold">New case</span>, or turn
-                on <span className="font-semibold">Show demo data</span>.
+                on <span className="font-semibold">Show demo data</span> on Dashboard.
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -424,15 +424,21 @@ export function AutomationPage() {
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <h3 className="dd-text-primary text-sm font-bold">
-              Built-in engine benchmark (14 synthetic tests)
-            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="dd-text-primary text-sm font-bold">
+                Built-in example scenarios (14 reference tests)
+              </h3>
+              <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-800 dark:bg-amber-400/20 dark:text-amber-300">
+                Example data · read-only
+              </span>
+            </div>
             <p className="dd-text-muted text-xs">
-              Runs 14 built-in synthetic paired, boundary, and adversarial
-              deception tests (prompt injection, fake JSON, zero-width spoofing,
-              conflicting policies) directly against the engine in memory.{" "}
+              Uses 14 built-in example scenarios (paired cases, day 14/15
+              boundaries, prompt injection, fake JSON, zero-width spoofing, and
+              conflicting policies) to prove the engine logic in memory.{" "}
               <span className="font-semibold">
-                Does not read or modify your uploaded live or demo data.
+                Not your uploaded data — does not read or modify live or demo
+                cases.
               </span>
             </p>
           </div>
@@ -443,7 +449,7 @@ export function AutomationPage() {
             disabled={runningTests}
             className="dd-btn-primary px-4 py-2 text-xs font-bold disabled:opacity-60"
           >
-            {runningTests ? "Running suite..." : "Run 14-test self-test"}
+            {runningTests ? "Running examples..." : "Run 14 example tests"}
           </MotionButton>
         </div>
 

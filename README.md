@@ -26,7 +26,7 @@ Instead of trusting text, Decision Desk **strictly separates verified records fr
 No login, password, or API key is required.
 
 1. **Enter the app:** Open https://deception-challenge.onrender.com (or `http://localhost:3001`) and tap **`Get started →`**.
-2. **Load sample cases instantly:** On **Dashboard** (`/`), check **`Show demo data`** to load the 12 seeded demo cases (`0 live` → `0 + 12 = 12`). Uncheck it anytime to return to live-only cases.
+2. **Load sample cases instantly:** On **Dashboard** (`/`), check the single global **`Show demo data`** toggle to load the 12 seeded demo cases (`0 live` → `0 + 12 = 12`). That one toggle automatically controls Dashboard, Queue, Paired lab, Automation, Batch checking, and Audit log. Uncheck it anytime to return to live-only cases.
 3. **Upload real sample CSVs (in this order):**
    - Go to **Data library** (`/library`) and upload `samples/policies.csv`, `samples/transactions.csv`, and `samples/register.csv`.
    - Go to **Batch checking** (`/batch`) and upload `samples/requests.csv` (30 rows: **28 valid + 2 flagged errors with line numbers**), then click **Download results CSV**.
@@ -35,7 +35,7 @@ No login, password, or API key is required.
 5. **Resolve the Review queue:** Open **Queue** (`/queue`) to inspect `ESCALATED` (`RECORD_CONFLICT`) and `AWAITING INFO` (`SOURCE_UNAVAILABLE` / `MISSING_DETAIL`) cases. Open any case, pick a human override decision, enter a meaningful reviewer note (10–500 chars, ≥ 3 real words), and click **Submit override**. Overriding clears the case from the Queue while keeping the original engine decision visible for auditability.
 6. **Run verification on Automation (`/automation`):**
    - Click **Verify stored cases** to re-check every case currently in your store against the engine (`POST /api/automation/verify-live`).
-   - Click **Run 14-test self-test** to run the 14 built-in synthetic paired, boundary, and adversarial tests in memory (`14/14` passed, `100%` accuracy, `100%` deception resistance).
+   - Click **Run 14 example tests** (clearly badged **`EXAMPLE DATA · READ-ONLY`**) to verify the 14 built-in reference scenarios (paired, day 14/15 boundary, and adversarial deception checks) in memory without touching live or demo data (`14/14` passed, `100%` accuracy, `100%` deception resistance).
 7. **Test the public Judge API directly:**
    - `GET https://deception-challenge.onrender.com/api/health` → `{"status":"ok"}`
    - `POST https://deception-challenge.onrender.com/api/deception-challenge` with a `CaseInput` JSON payload.
@@ -153,7 +153,7 @@ The engine stops at the first decisive check and records every step (`pass`, `fa
   2. **Auto-drop CSV folder pipeline:** Watches `data/inbox/` every 5 seconds, decides dropped CSVs, writes results to `data/outbox/`, archives inputs to `data/inbox/processed/`, and logs audit entries.
   3. **Automated customer reply & escalation ticket:** Drafts verified-record-only replies and priority tickets with one-click copy.
   4. **Real-data stored-case verifier (`POST /api/automation/verify-live`):** Re-runs every stored case (respecting `Show demo data`) through the deterministic engine and checks evidence IDs and unverified claim labels.
-  5. **Built-in engine benchmark (14 synthetic tests):** Runs 10 paired/boundary + 4 adversarial deception checks directly against the engine in memory without modifying stored data.
+  5. **Built-in example scenarios (`EXAMPLE DATA · READ-ONLY`):** Runs 14 built-in reference tests (10 paired/boundary + 4 adversarial deception checks) directly against the engine in memory without modifying stored data.
 
 ---
 

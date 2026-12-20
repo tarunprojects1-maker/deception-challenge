@@ -69,6 +69,8 @@ To make evaluation fast and clear for judges, the prompts and results are separa
 | F20 | `6c4b2fc` & `19e0597` | Clarify built-in 14-test benchmark wording, boost contrast on welcome top-right buttons, and add **Verify my real stored cases** card on **Automation**. | Clearly distinguishes real-data verification from the in-memory synthetic engine benchmark. | `typecheck` + `build` passed |
 | F21 | `a2044f5` & `2564a23` | Default **New case** to blank `From data library` mode (no prefilled fake values), gate demo presets behind `Show demo data`, and auto-build live **Paired lab** comparisons from the uploaded Data library. | App stays clean until data is uploaded or `Show demo data` is toggled; Paired lab now works on real library data too. | `typecheck` + `build` passed |
 | F22 | `91742d0` | Show live re-evaluation count toast when uploading or deleting CSVs in **Data library**. | Immediate UI feedback confirming how many live cases updated automatically. | `typecheck` + `build` passed |
+| F23 | `c865bd7` | Remove duplicate `Show demo data` checkboxes from Audit log, Automation, Batch checking, Paired lab, and Queue so the single global toggle lives **only on Dashboard**. | Cleaner UI; one toggle controls demo visibility across every page via `AppContext`. | `typecheck` + `build` passed |
+| F24 | *(this push)* | Relabel the 14-test card on **Automation** as **Built-in example scenarios (14 reference tests)** with an amber **`EXAMPLE DATA · READ-ONLY`** badge and button **Run 14 example tests**. Sync `server/README.md`, `client/src/pages/README.md`, `README.md`, and `PROMPTS.md`. | Zero confusion between real uploaded data and built-in reference examples for judges and AI evaluators. | `typecheck` + `build` + `94/94` tests |
 
 ---
 
@@ -107,7 +109,9 @@ Use this checklist to inspect every path on **https://deception-challenge.onrend
 4. **Test real CSV workflows:**
    - Upload `samples/policies.csv`, `samples/transactions.csv`, and `samples/register.csv` on **Data library** (`/library`).
    - Upload `samples/requests.csv` on **Batch checking** (`/batch`) → **28 valid + 2 flagged line-numbered errors**, then click **Download results CSV**.
-5. **Run the automated self-test:** Open **Automation** (`/automation`) and click **Run 14-test self-test** → **`14/14` passed (`100%` accuracy, `100%` deception resistance)**.
+5. **Run the verifiers on Automation (`/automation`):**
+   - Click **Verify stored cases** to verify real stored data (`POST /api/automation/verify-live`).
+   - Click **Run 14 example tests** (`EXAMPLE DATA · READ-ONLY`) → **`14/14` passed (`100%` accuracy, `100%` deception resistance)** in memory.
 6. **Inspect machine-readable & public endpoints:**
    - `GET /api/health` → `{"status":"ok"}`
    - `GET /robots.txt` → `200 text/plain`
