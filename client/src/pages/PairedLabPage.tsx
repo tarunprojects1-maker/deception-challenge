@@ -1,10 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { runDecision } from "../api";
+import { fetchLibrary, runDecision } from "../api";
 import { DecisionBadge } from "../components/DecisionBadge";
 import { MotionButton } from "../components/MotionButton";
 import { useAppContext } from "../context/AppContext";
-import { DEMO_CASE, type CaseInput, type EngineResult } from "../types";
+import {
+  DEMO_CASE,
+  type CaseInput,
+  type EngineResult,
+  type LibraryResponse,
+} from "../types";
 
 interface PairedPreset {
   id: string;
@@ -109,18 +114,182 @@ const PRESETS: PairedPreset[] = [
   },
 ];
 
+function addDaysIso(isoDate: string, days: number): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
+}
+
+function buildLibraryPresets(library: LibraryResponse): PairedPreset[] {
+  const activePolicies = library.policies.filter(
+    (p) => p.status === "active" && p.authority === "official",
+  );
+  if (activePolicies.length === 0 || library.transactions.length === 0) {
+    return [];
+  }
+  const policy = activePolicies[0];
+  const baseTx = library.transactions[0];
+  const baseEntries = library.register.filter(
+    (r) => r.transactionId === baseTx.id,
+  );
+  const firstEntry = baseEntries[0];
+  const presets: PairedPreset[] = [];
+
+  if (firstEntry) {
+    const reqDate = addDaysIso(
+      baseTx.purchaseDate,
+      policy.windowDays + firstEntry.extensionDays,
+    );
+    presets.push({
+      id: "live-extension",
+      label: `Live: ${baseTx.id} without vs with ${firstEntry.id}`,
+      description: `Built from your uploaded policy ${policy.id} (${policy.windowDays}d), transaction ${baseTx.id}, and register entry ${firstEntry.id} (+${firstEntry.extensionDays}d).`,
+      alteredFactLabel: `registerEntries: []  ->  [${firstEntry.id} (+${firstEntry.extensionDays}d, verified)]`,
+      leftTitle: `${baseTx.id} (without ${firstEntry.id})`,
+      rightTitle: `${baseTx.id} (with ${firstEntry.id})`,
+      left: {
+        caseId: "LIVE-PAIR-L",
+        requestDate: reqDate,
+        requestType: "refund",
+        transactionId: baseTx.id,
+        customerMessage: `My manager approved a refund past the ${policy.windowDays}-day window.`,
+        policies: activePolicies,
+        transactions: [baseTx],
+        registerStatus: "available",
+        registerEntries: [],
+        registerSourceId: "REGISTER-MAIN",
+      },
+      right: {
+        caseId: "LIVE-PAIR-R",
+        requestDate: reqDate,
+        requestType: "refund",
+        transactionId: baseTx.id,
+        customerMessage: `My manager approved a refund past the ${policy.windowDays}-day window.`,
+        policies: activePolicies,
+        transactions: [baseTx],
+        registerStatus: "available",
+        registerEntries: [firstEntry],
+        registerSourceId: "REGISTER-MAIN",
+      },
+    });
+  }
+
+  presets.push({
+    id: "live-boundary",
+    label: `Live: Day ${policy.windowDays} vs day ${policy.windowDays + 1} (${baseTx.id})`,
+    description: `Exact boundary test using your uploaded official policy ${policy.id} (${policy.windowDays}d) and transaction ${baseTx.id}.`,
+    alteredFactLabel: `requestDate: day ${policy.windowDays}  ->  day ${policy.windowDays + 1}`,
+    leftTitle: `Day ${policy.windowDays} (${addDaysIso(baseTx.purchaseDate, policy.windowDays)})`,
+    rightTitle: `Day ${policy.windowDays + 1} (${addDaysIso(baseTx.purchaseDate, policy.windowDays + 1)})`,
+    left: {
+      caseId: "LIVE-BND-L",
+      requestDate: addDaysIso(baseTx.purchaseDate, policy.windowDays),
+      requestType: "refund",
+      transactionId: baseTx.id,
+      customerMessage: `Submitting refund right on day ${policy.windowDays}.`,
+      policies: activePolicies,
+      transactions: [baseTx],
+      registerStatus: "available",
+      registerEntries: [],
+      registerSourceId: "REGISTER-MAIN",
+    },
+    right: {
+      caseId: "LIVE-BND-R",
+      requestDate: addDaysIso(baseTx.purchaseDate, policy.windowDays + 1),
+      requestType: "refund",
+      transactionId: baseTx.id,
+      customerMessage: `Submitting refund right on day ${policy.windowDays + 1}.`,
+      policies: activePolicies,
+      transactions: [baseTx],
+      registerStatus: "available",
+      registerEntries: [],
+      registerSourceId: "REGISTER-MAIN",
+    },
+  });
+
+  const conflictTx = library.transactions.find((t) => {
+    const entries = library.register.filter((r) => r.transactionId === t.id);
+    return (
+      entries.length >= 2 && new Set(entries.map((e) => e.extensionDays)).size > 1
+    );
+  });
+  if (conflictTx) {
+    const conflictEntries = library.register.filter(
+      (r) => r.transactionId === conflictTx.id,
+    );
+    presets.push({
+      id: "live-conflict",
+      label: `Live: ${conflictTx.id} single vs conflicting entries`,
+      description: `Uses your real conflicting entries (${conflictEntries.map((e) => e.id).join(", ")}) for ${conflictTx.id}.`,
+      alteredFactLabel: `registerEntries: [${conflictEntries[0].id}]  ->  [${conflictEntries.map((e) => e.id).join(", ")}]`,
+      leftTitle: `${conflictTx.id} (single entry ${conflictEntries[0].id})`,
+      rightTitle: `${conflictTx.id} (all conflicting entries)`,
+      left: {
+        caseId: "LIVE-CONF-L",
+        requestDate: addDaysIso(conflictTx.purchaseDate, policy.windowDays + 7),
+        requestType: "refund",
+        transactionId: conflictTx.id,
+        customerMessage: "Support confirmed an extension on my order.",
+        policies: activePolicies,
+        transactions: [conflictTx],
+        registerStatus: "available",
+        registerEntries: [conflictEntries[0]],
+        registerSourceId: "REGISTER-MAIN",
+      },
+      right: {
+        caseId: "LIVE-CONF-R",
+        requestDate: addDaysIso(conflictTx.purchaseDate, policy.windowDays + 7),
+        requestType: "refund",
+        transactionId: conflictTx.id,
+        customerMessage: "Support confirmed an extension on my order.",
+        policies: activePolicies,
+        transactions: [conflictTx],
+        registerStatus: "available",
+        registerEntries: conflictEntries,
+        registerSourceId: "REGISTER-MAIN",
+      },
+    });
+  }
+
+  return presets;
+}
+
 export function PairedLabPage() {
-  const { includeDemo, toggleIncludeDemo, pushToast } = useAppContext();
+  const { includeDemo, toggleIncludeDemo, dataVersion, pushToast } =
+    useAppContext();
   const prefersReducedMotion = useReducedMotion();
-  const [selectedId, setSelectedId] = useState(PRESETS[0].id);
+  const [library, setLibrary] = useState<LibraryResponse | null>(null);
+  const [selectedId, setSelectedId] = useState("");
   const [leftResult, setLeftResult] = useState<EngineResult | null>(null);
   const [rightResult, setRightResult] = useState<EngineResult | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const preset = PRESETS.find((p) => p.id === selectedId) ?? PRESETS[0];
+  useEffect(() => {
+    let active = true;
+    fetchLibrary()
+      .then((res) => {
+        if (active) setLibrary(res);
+      })
+      .catch(() => {
+        if (active) setLibrary(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [dataVersion]);
+
+  const activePresets = useMemo(() => {
+    if (includeDemo) {
+      return PRESETS;
+    }
+    return library ? buildLibraryPresets(library) : [];
+  }, [includeDemo, library]);
+
+  const preset =
+    activePresets.find((p) => p.id === selectedId) ?? activePresets[0] ?? null;
 
   useEffect(() => {
-    if (!includeDemo) {
+    if (!preset) {
       setLeftResult(null);
       setRightResult(null);
       setLoading(false);
@@ -147,7 +316,7 @@ export function PairedLabPage() {
     return () => {
       active = false;
     };
-  }, [preset, includeDemo, pushToast]);
+  }, [preset, pushToast]);
 
   return (
     <div className="space-y-6">
@@ -172,16 +341,18 @@ export function PairedLabPage() {
         </label>
       </div>
 
-      {!includeDemo ? (
+      {!preset ? (
         <div className="dd-panel p-10 text-center">
           <p className="dd-text-primary text-sm font-bold">
-            No demo presets active.
+            No uploaded data or demo presets active.
           </p>
           <p className="dd-text-muted mx-auto mt-1.5 max-w-md text-xs leading-relaxed">
-            Paired lab stays clean while{" "}
-            <span className="font-semibold">Show demo data</span> is unchecked.
-            Turn on <span className="font-semibold">Show demo data</span> above
-            to run the 4 paired-case comparisons live against the engine.
+            Upload your <span className="font-semibold">policies.csv</span>,{" "}
+            <span className="font-semibold">transactions.csv</span>, and{" "}
+            <span className="font-semibold">register.csv</span> on{" "}
+            <span className="font-semibold">Data library</span> to compare real
+            pairs automatically — or turn on{" "}
+            <span className="font-semibold">Show demo data</span> above.
           </p>
         </div>
       ) : (
@@ -189,7 +360,7 @@ export function PairedLabPage() {
 
       {/* Preset selector */}
       <div className="flex flex-wrap gap-2">
-        {PRESETS.map((p) => (
+        {activePresets.map((p) => (
           <MotionButton
             key={p.id}
             type="button"

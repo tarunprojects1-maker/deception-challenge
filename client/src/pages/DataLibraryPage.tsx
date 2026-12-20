@@ -7,6 +7,7 @@ import {
   fetchLibrary,
   fetchStats,
   importCsvs,
+  reevaluateFromLibrary,
   removeDemoData,
   seedData,
 } from "../api";
@@ -50,6 +51,7 @@ export function DataLibraryPage() {
   const [removingLive, setRemovingLive] = useState(false);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [clearingKind, setClearingKind] = useState<string | null>(null);
+  const [reevaluating, setReevaluating] = useState(false);
 
   const [selectedFiles, setSelectedFiles] = useState<
     Partial<Record<FileKind, { name: string; text: string }>>
@@ -128,6 +130,25 @@ export function DataLibraryPage() {
       );
     } finally {
       setRemoving(false);
+    }
+  }
+
+  async function handleReevaluate() {
+    setReevaluating(true);
+    try {
+      const res = await reevaluateFromLibrary();
+      bumpDataVersion();
+      pushToast(
+        `Re-evaluated ${res.checked} live case(s): ${res.updated} updated against library.`,
+        res.updated > 0 ? "success" : "info",
+      );
+    } catch (err) {
+      pushToast(
+        err instanceof Error ? err.message : "Failed to re-evaluate cases.",
+        "error",
+      );
+    } finally {
+      setReevaluating(false);
     }
   }
 
@@ -374,6 +395,14 @@ export function DataLibraryPage() {
                   Clear library
                 </button>
               ))}
+            <MotionButton
+              type="button"
+              onClick={handleReevaluate}
+              disabled={reevaluating}
+              className="dd-btn-secondary px-4 py-2 text-xs font-semibold disabled:opacity-50"
+            >
+              {reevaluating ? "Re-evaluating..." : "Re-evaluate live cases"}
+            </MotionButton>
             <MotionButton
               type="button"
               onClick={handleUpload}

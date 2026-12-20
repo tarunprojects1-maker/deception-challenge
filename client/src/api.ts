@@ -350,6 +350,16 @@ export function clearLiveCases(
   });
 }
 
+export function reevaluateFromLibrary(): Promise<{
+  checked: number;
+  updated: number;
+}> {
+  return requestJson<{ checked: number; updated: number }>(
+    "/api/cases/reevaluate-from-library",
+    { method: "POST" },
+  );
+}
+
 export function deleteOutboxFileApi(
   fileName: string,
 ): Promise<{ deleted: boolean; fileName: string }> {

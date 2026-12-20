@@ -149,6 +149,75 @@ function enrichCase(item: StoredCase): EnrichedCase {
   };
 }
 
+function reevaluateLiveCasesAgainstLibrary(
+  runDecision: (input: CaseInput) => EngineResult,
+): { checked: number; updated: number } {
+  const liveCases = listCases(undefined, false);
+  let checked = 0;
+  let updated = 0;
+  const now = new Date().toISOString();
+
+  for (const item of liveCases) {
+    if (item.status === "overridden") {
+      continue;
+    }
+    const fromBatchOrWaiting =
+      (item.batchId !== undefined && item.batchId !== null) ||
+      item.result.reasonCode === "MISSING_DETAIL";
+    if (!fromBatchOrWaiting) {
+      continue;
+    }
+    checked += 1;
+    const rebuiltInput = buildCaseInputFromLibrary({
+      caseId: item.input.caseId,
+      requestDate: item.input.requestDate,
+      transactionId: item.input.transactionId,
+      customerMessage: item.input.customerMessage,
+      registerStatus: item.input.registerStatus,
+    });
+    const engineOut = runDecision(rebuiltInput);
+    const result: EngineResult = {
+      ...engineOut,
+      unverifiedClaims: extractClaims(rebuiltInput.customerMessage),
+    };
+    const validation = validateResult(result, rebuiltInput);
+    if (!validation.valid) {
+      continue;
+    }
+
+    const changed =
+      result.decision !== item.result.decision ||
+      result.reasonCode !== item.result.reasonCode ||
+      JSON.stringify(result.evidenceIds) !== JSON.stringify(item.result.evidenceIds) ||
+      JSON.stringify(result.missingFields) !== JSON.stringify(item.result.missingFields);
+
+    if (changed) {
+      updateCase(item.id, {
+        input: rebuiltInput,
+        result,
+        factChecks: buildFactChecks(rebuiltInput, result),
+        decisiveFactor: buildDecisiveFactor(rebuiltInput, result),
+        simulatedActions: buildSimulatedActions(result, now),
+        status: statusFromDecision(result.decision),
+        updatedAt: now,
+      });
+      updated += 1;
+    }
+  }
+
+  if (updated > 0) {
+    appendAudit({
+      at: now,
+      caseId: "LIBRARY",
+      event: "library_reevaluated",
+      source: "live",
+      detail: `Re-evaluated ${checked} live case(s) against updated data library; ${updated} case(s) updated.`,
+    });
+  }
+
+  return { checked, updated };
+}
+
 function evaluateAndSaveCase(
   input: CaseInput,
   runDecision: (input: CaseInput) => EngineResult,
@@ -577,15 +646,23 @@ export function createApp(options: AppOptions = {}) {
       register: nextRegister,
     });
 
+    const reeval = reevaluateLiveCasesAgainstLibrary(runDecision);
+
     res.status(200).json({
       counts: {
         policies: saved.policies.length,
         transactions: saved.transactions.length,
         register: saved.register.length,
       },
+      reevaluated: reeval,
       errors: [],
       library: saved,
     });
+  });
+
+  app.post("/api/cases/reevaluate-from-library", (_req: Request, res: Response) => {
+    const result = reevaluateLiveCasesAgainstLibrary(runDecision);
+    res.status(200).json(result);
   });
 
   app.get("/api/library", (_req: Request, res: Response) => {
