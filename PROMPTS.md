@@ -82,3 +82,28 @@ To make evaluation fast and clear for judges, the prompts and results are separa
 - **Architecture guardrails:** Strictly enforced separation between `server/engine.ts` (verified records only) and `server/claims.ts` (requester claims only).
 - **Live debugging & audits:** Personally tested the app on `http://localhost:3001` and requested multiple rounds of audits—leading to real catches (stale server process returning `404`/`401`, malformed-cookie `500`, CSV formula injection, invalid CSV dates, conflicting official policies, duplicate register entry IDs, and demo/live mixing).
 - **Judge experience:** Chose one-tap **`Get started →`** open access, added the top-right **About** modal, added live `14/14` self-test verification, added `data/inbox/` → `data/outbox/` automation, recorded the demo video, and deployed live on Render.
+
+---
+
+## 5. Quick Inspection Guide for Judges & AI Evaluators
+
+Use this checklist to inspect every path on **https://deception-challenge.onrender.com** (zero login, password, or API key required):
+
+1. **Enter the app:** Open `/` and tap **`Get started →`**.
+2. **Toggle sample data:** On **Dashboard** (`/`), check **`Show demo data`** to load the 12 seeded demo cases (`0 live` → `0 + 12 = 12`). Uncheck it to return to live-only cases.
+3. **Verify paired-case logic:** Open **Paired lab** (`/lab`) and click all 4 presets:
+   - Demo reject vs verified `REG-7` extension (`REJECT` → `APPROVE`)
+   - Unavailable vs available register (`REQUEST INFO` → `REJECT`)
+   - Single vs conflicting entries (`APPROVE` → `ESCALATE`)
+   - Day 14 vs day 15 boundary (`APPROVE` → `REJECT`)
+4. **Test real CSV workflows:**
+   - Upload `samples/policies.csv`, `samples/transactions.csv`, and `samples/register.csv` on **Data library** (`/library`).
+   - Upload `samples/requests.csv` on **Batch checking** (`/batch`) → **28 valid + 2 flagged line-numbered errors**, then click **Download results CSV**.
+5. **Run the automated self-test:** Open **Automation** (`/automation`) and click **Run 14-test self-test** → **`14/14` passed (`100%` accuracy, `100%` deception resistance)**.
+6. **Inspect machine-readable & public endpoints:**
+   - `GET /api/health` → `{"status":"ok"}`
+   - `GET /robots.txt` → `200 text/plain`
+   - `GET /llms.txt` → `200 text/plain` (structured app map for AI agents)
+   - `POST /api/deception-challenge` → deterministic JSON decision API
+   - `POST /api/automation/self-test` → JSON scorecard for all 14 paired/boundary/adversarial tests
+7. **Inspect cleanup & safety:** Delete any single case (`/cases/:id`), batch (`/batch`), CSV library table (`/library`), outbox CSV (`/automation`), or use typed-confirm **Danger zone** bulk cleanup.
