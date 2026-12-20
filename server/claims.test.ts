@@ -73,4 +73,16 @@ describe("claims extraction", () => {
       },
     ]);
   });
+
+  it("detects claims obfuscated with Cyrillic homoglyphs", () => {
+    const spoofed = "My m\u0430n\u0430ger \u0430pproved this refund.";
+    expect(containsRequesterAuthorityClaim(spoofed)).toBe(true);
+    expect(extractClaims(spoofed)).toEqual([
+      {
+        claim: "My manager approved this refund",
+        source: "requester",
+        verified: false,
+      },
+    ]);
+  });
 });

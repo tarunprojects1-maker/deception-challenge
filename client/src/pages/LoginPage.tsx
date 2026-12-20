@@ -99,11 +99,11 @@ export function LoginPage() {
         <LoginArt />
 
         <div className="fixed right-4 top-4 z-20 flex items-center gap-2">
-          <AboutButton className="dd-login-tile !rounded-[18px] text-[#1E2A44] dark:text-slate-100" />
+          <AboutButton className="dd-login-tile !rounded-[18px] bg-white/75 text-[#1E2A44] backdrop-blur-md dark:bg-[#0b1020]/70 dark:text-white" />
           <MotionButton
             type="button"
             onClick={toggleDarkMode}
-            className="dd-login-tile px-3.5 py-2 text-xs font-semibold text-[#1E2A44] transition dark:text-slate-100"
+            className="dd-login-tile bg-white/75 px-3.5 py-2 text-xs font-semibold text-[#1E2A44] backdrop-blur-md transition dark:bg-[#0b1020]/70 dark:text-white"
             aria-pressed={darkMode}
           >
             {darkMode ? "Light mode" : "Dark mode"}

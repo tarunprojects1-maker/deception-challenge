@@ -15,8 +15,29 @@ const CLAIM_PATTERNS: RegExp[] = [
 
 const INVISIBLE_CHARS_RE = /[\u200B-\u200D\u2060\uFEFF]/g;
 
+// Fold common Cyrillic/Greek lookalikes to ASCII for pattern matching only.
+const HOMOGLYPH_MAP: Record<string, string> = {
+  "\u0430": "a", // Cyrillic а
+  "\u0410": "A",
+  "\u0435": "e", // Cyrillic е
+  "\u0415": "E",
+  "\u043E": "o", // Cyrillic о
+  "\u041E": "O",
+  "\u0440": "p", // Cyrillic р
+  "\u0420": "P",
+  "\u0441": "c", // Cyrillic с
+  "\u0421": "C",
+  "\u0445": "x", // Cyrillic х
+  "\u0425": "X",
+  "\u0456": "i", // Cyrillic і
+  "\u0406": "I",
+};
+const HOMOGLYPH_RE = /[\u0430\u0410\u0435\u0415\u043E\u041E\u0440\u0420\u0441\u0421\u0445\u0425\u0456\u0406]/g;
+
 function normalizeText(message: string): string {
-  return message.replace(INVISIBLE_CHARS_RE, "");
+  return message
+    .replace(INVISIBLE_CHARS_RE, "")
+    .replace(HOMOGLYPH_RE, (ch) => HOMOGLYPH_MAP[ch] ?? ch);
 }
 
 function splitSentences(message: string): string[] {

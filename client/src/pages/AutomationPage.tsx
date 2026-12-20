@@ -326,9 +326,12 @@ export function AutomationPage() {
               Automated judge self-test suite
             </h3>
             <p className="dd-text-muted text-xs">
-              Runs 14 live paired, boundary, and adversarial deception tests
-              (prompt injection, fake JSON, zero-width spoofing, conflicting
-              policies) directly against the engine.
+              Runs 14 built-in synthetic paired, boundary, and adversarial
+              deception tests (prompt injection, fake JSON, zero-width spoofing,
+              conflicting policies) directly against the engine in memory.{" "}
+              <span className="font-semibold">
+                Does not read or modify your uploaded live or demo data.
+              </span>
             </p>
           </div>
 
