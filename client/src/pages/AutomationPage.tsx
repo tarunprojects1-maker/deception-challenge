@@ -20,7 +20,7 @@ import type {
 } from "../types";
 
 export function AutomationPage() {
-  const { includeDemo, toggleIncludeDemo, dataVersion, bumpDataVersion, pushToast } =
+  const { includeDemo, dataVersion, bumpDataVersion, pushToast } =
     useAppContext();
   const prefersReducedMotion = useReducedMotion();
 
@@ -181,16 +181,6 @@ export function AutomationPage() {
             runner.
           </p>
         </div>
-
-        <label className="dd-btn-secondary inline-flex cursor-pointer items-center gap-2 px-3.5 py-2 text-xs font-semibold">
-          <input
-            type="checkbox"
-            checked={includeDemo}
-            onChange={toggleIncludeDemo}
-            className="rounded border-slate-400"
-          />
-          <span>Show demo data</span>
-        </label>
       </div>
 
       {/* Zero-touch auto-triage summary */}

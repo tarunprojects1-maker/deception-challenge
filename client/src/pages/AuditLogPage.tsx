@@ -7,7 +7,7 @@ import { useAppContext } from "../context/AppContext";
 import type { AuditEntry } from "../types";
 
 export function AuditLogPage() {
-  const { dataVersion, includeDemo, toggleIncludeDemo, pushToast } =
+  const { dataVersion, includeDemo, pushToast } =
     useAppContext();
   const prefersReducedMotion = useReducedMotion();
   const [entries, setEntries] = useState<AuditEntry[]>([]);
@@ -70,16 +70,6 @@ export function AuditLogPage() {
             overrides.
           </p>
         </div>
-
-        <label className="dd-btn-secondary inline-flex cursor-pointer items-center gap-2 px-3.5 py-2 text-xs font-semibold">
-          <input
-            type="checkbox"
-            checked={includeDemo}
-            onChange={toggleIncludeDemo}
-            className="rounded border-slate-400"
-          />
-          <span>Show demo data</span>
-        </label>
       </div>
 
       {/* Filters */}

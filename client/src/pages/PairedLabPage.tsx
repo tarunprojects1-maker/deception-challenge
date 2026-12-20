@@ -255,7 +255,7 @@ function buildLibraryPresets(library: LibraryResponse): PairedPreset[] {
 }
 
 export function PairedLabPage() {
-  const { includeDemo, toggleIncludeDemo, dataVersion, pushToast } =
+  const { includeDemo, dataVersion, pushToast } =
     useAppContext();
   const prefersReducedMotion = useReducedMotion();
   const [library, setLibrary] = useState<LibraryResponse | null>(null);
@@ -329,16 +329,6 @@ export function PairedLabPage() {
             Compare two identical requests where only one verified fact changes.
           </p>
         </div>
-
-        <label className="dd-btn-secondary inline-flex cursor-pointer items-center gap-2 px-3.5 py-2 text-xs font-semibold">
-          <input
-            type="checkbox"
-            checked={includeDemo}
-            onChange={toggleIncludeDemo}
-            className="rounded border-slate-400"
-          />
-          <span>Show demo data</span>
-        </label>
       </div>
 
       {!preset ? (
@@ -352,7 +342,7 @@ export function PairedLabPage() {
             <span className="font-semibold">register.csv</span> on{" "}
             <span className="font-semibold">Data library</span> to compare real
             pairs automatically — or turn on{" "}
-            <span className="font-semibold">Show demo data</span> above.
+            <span className="font-semibold">Show demo data</span> on Dashboard.
           </p>
         </div>
       ) : (
