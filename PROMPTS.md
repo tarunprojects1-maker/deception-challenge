@@ -37,6 +37,9 @@ To make evaluation fast and clear for judges, the prompts and results are separa
 | B12 | `92e83c7` | Build all 4 automations: (1) zero-touch auto-triage (`$2,000` limit), (2) 5-second `data/inbox/` → `data/outbox/` CSV watcher, (3) verified-record-only draft customer replies & escalation tickets, and (4) 14-test live judge self-test runner. | Added `server/inbox.ts`, `server/selftest.ts`, triage/reply/ticket builders in `server/analysis.ts`, and `/api/automation/*` routes. | **86/86** unit tests; **14/14** live self-test |
 | B13 | `4c4c532` | Add safe delete endpoints for every uploaded/created data type: single case, batch (+ its cases), library sections/all, outbox CSVs (path-traversal blocked), and typed-confirm bulk live delete (`DELETE LIVE DATA`). | Added `deleteCase`, `deleteBatch`, `removeLiveCases`, `deleteOutboxFile`, and `server/delete.test.ts`. | **91/91** tests passing |
 | B14 | `e4a4448` | Remove auth wall on `/api/*` per user request so judges can access the entire deployed desk immediately without passwords or environment variables. | Updated `server/index.ts`, `server/auth.test.ts`, and `server/automation.test.ts` for open-access mode. | **91/91** tests passing |
+| B15 | `6c4b2fc` | Harden claim extraction against Unicode Cyrillic homoglyph spoofing (e.g., lookalike `а/е/о/р/с`). | Added homoglyph folding in `server/claims.ts` with regression test. | **92/92** tests passing |
+| B16 | `19e0597` | Add real-data verifier so Automation verifies stored user/demo cases in addition to the 14 synthetic benchmark tests. | Added `verifyStoredCases` in `server/selftest.ts` and `POST /api/automation/verify-live` (+ test in `server/automation.test.ts`). | **93/93** tests passing |
+| B17 | `2564a23` & `91742d0` | Auto-reevaluate all live cases whenever Data library CSVs are uploaded **or** deleted, so decisions always reflect current verified records. | Added `reevaluateLiveCasesAgainstLibrary` in `server/index.ts`, wired into `POST /api/import`, `DELETE /api/library`, and `POST /api/cases/reevaluate-from-library`, plus 4-step lifecycle test in `server/importer.test.ts`. | **94/94** tests passing |
 
 ---
 
@@ -62,6 +65,10 @@ To make evaluation fast and clear for judges, the prompts and results are separa
 | F16 | `9d47cee` & `ba0918b` | Enlarge `DECISION DESK` welcome title with per-letter passing light shimmer, then extend subtle passing light sweep to buttons, active nav pill, distribution bars, large badges, login tiles/card, and headings (`prefers-reduced-motion` aware). | Smooth cohesive visual polish without modifying backend or layout. | `typecheck` + `build` passed |
 | F17 | `04a791e` | Add top-right **About** button & modal (`AboutButton.tsx`) showing `TARUN TEJ APATRO`, `taruntejapatro@gmail.com`, Team `zeroOne`, and GitHub link on both the welcome screen and inside the app. | Verified via live browser QA. | `typecheck` + `build` passed |
 | F18 | `46188e1` & `e4a4448` | Replace the username/password login form with a one-tap **`Get started →`** button on the welcome screen (sidebar button updated to **`Back to welcome`**). | Zero-friction access for judges on the live Render URL. | Verified live on Render |
+| F19 | `ef29efb` | Fix PageSpeed Insights accessibility/SEO findings on the live site. | Added `<main>` landmark in `LoginPage.tsx`, `<meta name="description">` in `client/index.html`, `client/public/robots.txt`, and `client/public/llms.txt`. | Verified `200 text/plain` on Render |
+| F20 | `6c4b2fc` & `19e0597` | Clarify built-in 14-test benchmark wording, boost contrast on welcome top-right buttons, and add **Verify my real stored cases** card on **Automation**. | Clearly distinguishes real-data verification from the in-memory synthetic engine benchmark. | `typecheck` + `build` passed |
+| F21 | `a2044f5` & `2564a23` | Default **New case** to blank `From data library` mode (no prefilled fake values), gate demo presets behind `Show demo data`, and auto-build live **Paired lab** comparisons from the uploaded Data library. | App stays clean until data is uploaded or `Show demo data` is toggled; Paired lab now works on real library data too. | `typecheck` + `build` passed |
+| F22 | `91742d0` | Show live re-evaluation count toast when uploading or deleting CSVs in **Data library**. | Immediate UI feedback confirming how many live cases updated automatically. | `typecheck` + `build` passed |
 
 ---
 
@@ -75,6 +82,7 @@ To make evaluation fast and clear for judges, the prompts and results are separa
 | D4 | `04a791e` | Write separate `README.md` manuals for every major folder (`shared/`, `server/`, `client/`, `client/src/pages/`, `samples/`, `scripts/`, `docs/`) and upgrade root `README.md` as a complete GitHub manual. | Every folder explains its exact files, commands, and mistakes to avoid. |
 | D5 | `57f0601` | Create `PROMPTS.md` (AI-usage log) and update root `README.md` with live Render URL. | Verified live Render URL (`https://deception-challenge.onrender.com`). |
 | D6 | `7b07793` | Remove outdated required-login env var placeholders from `.env.example`, `render.yaml`, `README.md`, and `server/README.md` (open-access mode). | Clean zero-env-var config matching actual live deployment. |
+| D7 | `0987e25` | Append Section 5 (Quick Inspection Guide for Judges & AI Evaluators) to `PROMPTS.md`. | Gives human judges and AI evaluators a concise end-to-end checklist for every route and endpoint. |
 
 ---
 

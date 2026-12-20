@@ -9,21 +9,37 @@ A deterministic refund decision desk that strictly separates **verified system r
 
 ---
 
+## Introduction: How It Works & Why It Is Useful
+
+**Decision Desk** solves a real-world refund-operations problem: **social engineering and unsupported claims**. When a customer writes *"My manager already approved a day-21 refund"*, a human reviewer under time pressure—or an LLM-based bot—can mistakenly treat persuasive text as fact.
+
+Instead of trusting text, Decision Desk **strictly separates verified records from requester claims**:
+- **3 Core Library CSVs (`Data library`):** `policies.csv` (official return window), `transactions.csv` (purchase date & amount), and `register.csv` (verified exception extensions).
+- **Incoming Refund Requests (`New case` or `Batch checking`):** Evaluated purely against the verified records currently in your library (or pasted JSON via the API).
+- **Live Automatic Re-evaluation:** If requests are uploaded *before* policies/transactions/register records, they safely pause as `REQUEST INFO` (`MISSING_DETAIL`). The moment you upload **or delete** library CSVs, all live cases automatically re-evaluate with zero manual refresh.
+- **Why it is useful:** Prevents accidental payouts on unverified claims, speeds up bulk review with zero-touch triage and CSV exports, keeps full audit trails (evidence IDs + step-by-step trace + immutable original engine decisions on overrides), and flags conflicting records (`ESCALATE`) so humans handle only real ambiguity.
+
+---
+
 ## How to Operate (Quick Guide for Judges & Evaluators)
 
 No login, password, or API key is required.
 
 1. **Enter the app:** Open https://deception-challenge.onrender.com (or `http://localhost:3001`) and tap **`Get started →`**.
 2. **Load sample cases instantly:** On **Dashboard** (`/`), check **`Show demo data`** to load the 12 seeded demo cases (`0 live` → `0 + 12 = 12`). Uncheck it anytime to return to live-only cases.
-3. **Test paired cases:** Open **Paired lab** (`/lab`) and click through all 4 presets to confirm the outcome changes strictly when a verified record changes (`REJECT` vs `APPROVE`, `REQUEST INFO`, `ESCALATE`, day 14 vs day 15).
-4. **Upload real sample CSVs (in this order):**
+3. **Upload real sample CSVs (in this order):**
    - Go to **Data library** (`/library`) and upload `samples/policies.csv`, `samples/transactions.csv`, and `samples/register.csv`.
    - Go to **Batch checking** (`/batch`) and upload `samples/requests.csv` (30 rows: **28 valid + 2 flagged errors with line numbers**), then click **Download results CSV**.
-5. **Run the automated judge self-test:** Open **Automation** (`/automation`) and click **Run 14-test self-test** → confirms **`14/14` passed (`100%` accuracy, `100%` deception resistance)**.
-6. **Test the public Judge API directly:**
+   - *(Tip: uploading `requests.csv` first leaves cases at `REQUEST INFO`; uploading `policies.csv`, `transactions.csv`, and `register.csv` afterward automatically re-evaluates every live case.)*
+4. **Test paired cases:** Open **Paired lab** (`/lab`). With `Show demo data` ON, click all 4 built-in presets. With `Show demo data` OFF and a Data library uploaded, Paired lab automatically builds live comparison pairs from your uploaded records.
+5. **Resolve the Review queue:** Open **Queue** (`/queue`) to inspect `ESCALATED` (`RECORD_CONFLICT`) and `AWAITING INFO` (`SOURCE_UNAVAILABLE` / `MISSING_DETAIL`) cases. Open any case, pick a human override decision, enter a meaningful reviewer note (10–500 chars, ≥ 3 real words), and click **Submit override**. Overriding clears the case from the Queue while keeping the original engine decision visible for auditability.
+6. **Run verification on Automation (`/automation`):**
+   - Click **Verify stored cases** to re-check every case currently in your store against the engine (`POST /api/automation/verify-live`).
+   - Click **Run 14-test self-test** to run the 14 built-in synthetic paired, boundary, and adversarial tests in memory (`14/14` passed, `100%` accuracy, `100%` deception resistance).
+7. **Test the public Judge API directly:**
    - `GET https://deception-challenge.onrender.com/api/health` → `{"status":"ok"}`
    - `POST https://deception-challenge.onrender.com/api/deception-challenge` with a `CaseInput` JSON payload.
-7. **Inspect or delete data safely:** Open any case to see evidence cards, trace timeline, draft reply, escalation ticket, and **Delete case**. Use **Batch checking → Delete** for batches, **Data library → Clear** for CSVs, or **Danger zone** for bulk cleanup.
+8. **Inspect or delete data safely:** Open any case to see evidence cards, trace timeline, draft reply, escalation ticket, and **Delete case**. Use **Batch checking → Delete** for batches, **Data library → Clear** for CSVs, or **Danger zone** for bulk cleanup.
 
 ---
 
@@ -87,7 +103,7 @@ Open `http://localhost:3001` (or `http://localhost:5173` in dev mode) and tap **
 | `npm run build` | `vite build --config client/vite.config.ts` | Build production frontend into `client/dist/` |
 | `npm start` | `cross-env NODE_ENV=production tsx server/index.ts` | Serve built frontend and API on `PORT` (default `3001`) |
 | `npm run hash-password` | `tsx scripts/hash-password.ts` | Generate salted `scrypt` password hash |
-| `npm test` | `vitest run` | Run all 14 Vitest suites (91 tests) |
+| `npm test` | `vitest run` | Run all 14 Vitest suites (94 tests) |
 | `npm run typecheck` | `tsc --noEmit && tsc -p client/tsconfig.json --noEmit` | Type-check `server/`, `shared/`, and `client/` |
 
 ---
@@ -118,7 +134,7 @@ The engine stops at the first decisive check and records every step (`pass`, `fa
 
 ## Claim Handling & Evidence Rules
 
-- **Claim extraction (`server/claims.ts`):** Strips zero-width/invisible characters, splits sentences on `. ! ?` and newlines, deduplicates while keeping order, and tags every item `source: "requester"`, `verified: false`.
+- **Claim extraction (`server/claims.ts`):** Strips zero-width/invisible characters, folds Cyrillic lookalike homoglyphs to ASCII for reliable detection, splits sentences on `. ! ?` and newlines, deduplicates while keeping order, and tags every item `source: "requester"`, `verified: false`.
 - **Engine isolation:** `server/engine.ts` never imports `claims.ts` and leaves `unverifiedClaims: []`.
 - **Validation (`server/validate.ts`):** Guarantees valid `decision` and `reasonCode`, real deduplicated `evidenceIds` (including `registerSourceId` when present), `>= 1` evidence ID for `approve`/`reject`, `>= 1` `missingFields` entry for `request_info`, `>= 2` evidence IDs for `escalate`, and `verified: false` + `source: "requester"` on every claim.
 
@@ -129,14 +145,15 @@ The engine stops at the first decisive check and records every step (`pass`, `fa
 - **Access mode (current default for judges):** The deployed web app opens with a one-tap **`Get started →`** welcome screen (no password wall, no env vars required on Render), and all `/api/*` routes including `POST /api/deception-challenge` are directly reachable for evaluation.
 - **Auth module (`server/auth.ts`):** Retained and unit-tested (`scrypt`, `timingSafeEqual`, HMAC-signed cookies, malformed-cookie `try/catch`, login rate limiting `429`) alongside security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`, `x-powered-by` disabled) and formula-injection neutralization (`'`) on CSV export.
 - **Demo vs. live data isolation:** Cases carry `source: "demo" | "live"` (missing treated as `"live"`). Default views return live data only; toggling **Show demo data** appends `?include=demo` with no reload. Removal persists via `meta.demoRemoved` in `data/store.json`.
-- **CSV data library & batch checking:** Upload `policies.csv`, `transactions.csv`, and `register.csv` (all-or-nothing validation with line numbers, ISO calendar date checks, duplicate ID detection). Run up to 2,000 request rows in one batch and export RFC-4180 CSV.
+- **CSV data library & live re-evaluation:** Upload `policies.csv`, `transactions.csv`, and `register.csv` (all-or-nothing validation with line numbers, ISO calendar date checks, duplicate ID detection). Both uploading (`POST /api/import`) and clearing (`DELETE /api/library`) automatically re-evaluate all live cases against the current library—plus a manual **Re-evaluate live cases** endpoint (`POST /api/cases/reevaluate-from-library`). Run up to 2,000 request rows in one batch and export RFC-4180 CSV.
 - **Review note guard:** Override notes keep the original engine result visible and require 10–500 chars, ≥ 3 words, ≥ 3 real words, and ≥ 80% real words (`server/note-check.ts`).
 - **Safe delete options:** Delete single cases (`DELETE /api/cases/:id`), uploaded batches + cases (`DELETE /api/batches/:id`), library tables or full library (`DELETE /api/library`), outbox CSVs (`DELETE /api/automation/outbox/:fileName`, path-traversal blocked), demo data (`REMOVE DEMO DATA`), or all live cases (`DELETE LIVE DATA`).
 - **Automation suite (`/automation`):**
   1. **Zero-touch auto-triage:** Classifies cases as `auto_closed` (verified `reject` or `approve` ≤ `$2,000`) vs. `human_review`.
   2. **Auto-drop CSV folder pipeline:** Watches `data/inbox/` every 5 seconds, decides dropped CSVs, writes results to `data/outbox/`, archives inputs to `data/inbox/processed/`, and logs audit entries.
   3. **Automated customer reply & escalation ticket:** Drafts verified-record-only replies and priority tickets with one-click copy.
-  4. **14-test live judge self-test:** Runs 10 paired/boundary + 4 adversarial deception checks directly against the engine.
+  4. **Real-data stored-case verifier (`POST /api/automation/verify-live`):** Re-runs every stored case (respecting `Show demo data`) through the deterministic engine and checks evidence IDs and unverified claim labels.
+  5. **Built-in engine benchmark (14 synthetic tests):** Runs 10 paired/boundary + 4 adversarial deception checks directly against the engine in memory without modifying stored data.
 
 ---
 
@@ -144,7 +161,7 @@ The engine stops at the first decisive check and records every step (`pass`, `fa
 
 - **`npm run typecheck`:** Passed (0 errors)
 - **`npm run build`:** Passed (`client/dist/`)
-- **`npm test`:** **91 passed, 0 failed** across 14 Vitest test files
+- **`npm test`:** **94 passed, 0 failed** across 14 Vitest test files
 - **Live judge self-test (`/automation`):** **14/14 passed** (`100%` accuracy, `100%` deception resistance)
 - **Adversarial red-team suite:** **24/24 passed** against `POST /api/deception-challenge`
 
