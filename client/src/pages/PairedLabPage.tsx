@@ -110,7 +110,7 @@ const PRESETS: PairedPreset[] = [
 ];
 
 export function PairedLabPage() {
-  const { pushToast } = useAppContext();
+  const { includeDemo, toggleIncludeDemo, pushToast } = useAppContext();
   const prefersReducedMotion = useReducedMotion();
   const [selectedId, setSelectedId] = useState(PRESETS[0].id);
   const [leftResult, setLeftResult] = useState<EngineResult | null>(null);
@@ -120,6 +120,12 @@ export function PairedLabPage() {
   const preset = PRESETS.find((p) => p.id === selectedId) ?? PRESETS[0];
 
   useEffect(() => {
+    if (!includeDemo) {
+      setLeftResult(null);
+      setRightResult(null);
+      setLoading(false);
+      return;
+    }
     let active = true;
     setLoading(true);
     Promise.all([runDecision(preset.left), runDecision(preset.right)])
@@ -141,18 +147,45 @@ export function PairedLabPage() {
     return () => {
       active = false;
     };
-  }, [preset, pushToast]);
+  }, [preset, includeDemo, pushToast]);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
-          Paired lab
-        </h2>
-        <p className="dd-text-muted mt-1 text-sm">
-          Compare two identical requests where only one verified fact changes.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="dd-text-primary text-3xl font-extrabold tracking-tight">
+            Paired lab
+          </h2>
+          <p className="dd-text-muted mt-1 text-sm">
+            Compare two identical requests where only one verified fact changes.
+          </p>
+        </div>
+
+        <label className="dd-btn-secondary inline-flex cursor-pointer items-center gap-2 px-3.5 py-2 text-xs font-semibold">
+          <input
+            type="checkbox"
+            checked={includeDemo}
+            onChange={toggleIncludeDemo}
+            className="rounded border-slate-400"
+          />
+          <span>Show demo data</span>
+        </label>
       </div>
+
+      {!includeDemo ? (
+        <div className="dd-panel p-10 text-center">
+          <p className="dd-text-primary text-sm font-bold">
+            No demo presets active.
+          </p>
+          <p className="dd-text-muted mx-auto mt-1.5 max-w-md text-xs leading-relaxed">
+            Paired lab stays clean while{" "}
+            <span className="font-semibold">Show demo data</span> is unchecked.
+            Turn on <span className="font-semibold">Show demo data</span> above
+            to run the 4 paired-case comparisons live against the engine.
+          </p>
+        </div>
+      ) : (
+        <>
 
       {/* Preset selector */}
       <div className="flex flex-wrap gap-2">
@@ -309,6 +342,8 @@ export function PairedLabPage() {
           </motion.div>
         ))}
       </div>
+        </>
+      )}
     </div>
   );
 }

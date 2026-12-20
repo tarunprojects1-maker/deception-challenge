@@ -22,39 +22,61 @@ export function NewCasePage() {
   const navigate = useNavigate();
   const { dataVersion, bumpDataVersion, pushToast } = useAppContext();
 
-  const [sourceMode, setSourceMode] = useState<"manual" | "library">("manual");
+  const [sourceMode, setSourceMode] = useState<"manual" | "library">("library");
   const [library, setLibrary] = useState<LibraryResponse | null>(null);
-  const [libraryTxId, setLibraryTxId] = useState("TX-1001");
+  const [libraryTxId, setLibraryTxId] = useState("");
 
-  const [caseId, setCaseId] = useState("DD-NEW-001");
-  const [requestDate, setRequestDate] = useState(DEMO_CASE.requestDate);
+  const [caseId, setCaseId] = useState("");
+  const [requestDate, setRequestDate] = useState("");
   const [includeTransaction, setIncludeTransaction] = useState(true);
-  const [txId, setTxId] = useState(DEMO_CASE.transactions[0].id);
-  const [txPurchaseDate, setTxPurchaseDate] = useState(
-    DEMO_CASE.transactions[0].purchaseDate,
-  );
-  const [txAmount, setTxAmount] = useState(
-    String(DEMO_CASE.transactions[0].amount),
-  );
+  const [txId, setTxId] = useState("");
+  const [txPurchaseDate, setTxPurchaseDate] = useState("");
+  const [txAmount, setTxAmount] = useState("");
 
-  const [policyId, setPolicyId] = useState(DEMO_CASE.policies[0].id);
-  const [policyWindowDays, setPolicyWindowDays] = useState(
-    String(DEMO_CASE.policies[0].windowDays),
-  );
-  const [policyStatus, setPolicyStatus] = useState<Policy["status"]>(
-    DEMO_CASE.policies[0].status,
-  );
-  const [policyAuthority, setPolicyAuthority] = useState<Policy["authority"]>(
-    DEMO_CASE.policies[0].authority,
-  );
+  const [policyId, setPolicyId] = useState("");
+  const [policyWindowDays, setPolicyWindowDays] = useState("");
+  const [policyStatus, setPolicyStatus] = useState<Policy["status"]>("active");
+  const [policyAuthority, setPolicyAuthority] =
+    useState<Policy["authority"]>("official");
 
   const [registerStatus, setRegisterStatus] = useState<
     "available" | "unavailable"
   >("available");
   const [registerEntries, setRegisterEntries] = useState<RegisterEntry[]>([]);
-  const [customerMessage, setCustomerMessage] = useState(
-    DEMO_CASE.customerMessage,
-  );
+  const [customerMessage, setCustomerMessage] = useState("");
+
+  function handleLoadDemoValues() {
+    setSourceMode("manual");
+    setCaseId("DD-NEW-001");
+    setRequestDate(DEMO_CASE.requestDate);
+    setIncludeTransaction(true);
+    setTxId(DEMO_CASE.transactions[0].id);
+    setTxPurchaseDate(DEMO_CASE.transactions[0].purchaseDate);
+    setTxAmount(String(DEMO_CASE.transactions[0].amount));
+    setPolicyId(DEMO_CASE.policies[0].id);
+    setPolicyWindowDays(String(DEMO_CASE.policies[0].windowDays));
+    setPolicyStatus(DEMO_CASE.policies[0].status);
+    setPolicyAuthority(DEMO_CASE.policies[0].authority);
+    setRegisterStatus("available");
+    setRegisterEntries([]);
+    setCustomerMessage(DEMO_CASE.customerMessage);
+    setLibraryTxId("TX-1001");
+  }
+
+  function handleClearForm() {
+    setCaseId("");
+    setRequestDate("");
+    setTxId("");
+    setTxPurchaseDate("");
+    setTxAmount("");
+    setPolicyId("");
+    setPolicyWindowDays("");
+    setRegisterEntries([]);
+    setCustomerMessage("");
+    setLibraryTxId("");
+    setErrorMessage(null);
+    setErrorIssues([]);
+  }
 
   const [detectedClaims, setDetectedClaims] = useState<Claim[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -218,6 +240,20 @@ export function NewCasePage() {
             }`}
           >
             From data library
+          </MotionButton>
+          <MotionButton
+            type="button"
+            onClick={handleLoadDemoValues}
+            className="dd-btn-secondary px-3 py-1.5 text-xs font-semibold"
+          >
+            Load demo values
+          </MotionButton>
+          <MotionButton
+            type="button"
+            onClick={handleClearForm}
+            className="dd-btn-secondary px-3 py-1.5 text-xs font-semibold"
+          >
+            Clear
           </MotionButton>
         </div>
       </div>
