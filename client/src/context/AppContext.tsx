@@ -8,6 +8,43 @@ import {
   type ReactNode,
 } from "react";
 import { loginRequest, logoutRequest } from "../api";
+import type { Policy, RegisterEntry } from "../types";
+
+export interface NewCaseDraft {
+  sourceMode: "manual" | "library";
+  libraryTxId: string;
+  caseId: string;
+  requestDate: string;
+  includeTransaction: boolean;
+  txId: string;
+  txPurchaseDate: string;
+  txAmount: string;
+  policyId: string;
+  policyWindowDays: string;
+  policyStatus: Policy["status"];
+  policyAuthority: Policy["authority"];
+  registerStatus: "available" | "unavailable";
+  registerEntries: RegisterEntry[];
+  customerMessage: string;
+}
+
+export const INITIAL_NEW_CASE_DRAFT: NewCaseDraft = {
+  sourceMode: "library",
+  libraryTxId: "",
+  caseId: "",
+  requestDate: "",
+  includeTransaction: true,
+  txId: "",
+  txPurchaseDate: "",
+  txAmount: "",
+  policyId: "",
+  policyWindowDays: "",
+  policyStatus: "active",
+  policyAuthority: "official",
+  registerStatus: "available",
+  registerEntries: [],
+  customerMessage: "",
+};
 
 export type ToastTone = "success" | "error" | "info";
 export type AuthState = "checking" | "authenticated" | "unauthenticated";
@@ -33,6 +70,9 @@ interface AppContextValue {
   enterApp: () => void;
   signIn: (username: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  newCaseDraft: NewCaseDraft;
+  updateNewCaseDraft: (patch: Partial<NewCaseDraft>) => void;
+  resetNewCaseDraft: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -44,7 +84,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [authState, setAuthState] = useState<AuthState>("unauthenticated");
   const [username, setUsername] = useState<string | null>(null);
+  const [newCaseDraft, setNewCaseDraft] = useState<NewCaseDraft>(
+    INITIAL_NEW_CASE_DRAFT,
+  );
   const nextIdRef = useRef(1);
+
+  const updateNewCaseDraft = useCallback((patch: Partial<NewCaseDraft>) => {
+    setNewCaseDraft((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const resetNewCaseDraft = useCallback(() => {
+    setNewCaseDraft(INITIAL_NEW_CASE_DRAFT);
+  }, []);
 
   // Keep dark mode synced on <html> so the entire viewport, overscroll, and cards switch theme.
   // Held strictly in React state.
@@ -137,6 +188,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         enterApp,
         signIn,
         signOut,
+        newCaseDraft,
+        updateNewCaseDraft,
+        resetNewCaseDraft,
       }}
     >
       {children}

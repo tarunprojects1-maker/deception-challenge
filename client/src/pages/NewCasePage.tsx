@@ -20,60 +20,80 @@ import {
 
 export function NewCasePage() {
   const navigate = useNavigate();
-  const { dataVersion, bumpDataVersion, pushToast } = useAppContext();
+  const {
+    dataVersion,
+    bumpDataVersion,
+    pushToast,
+    newCaseDraft,
+    updateNewCaseDraft,
+    resetNewCaseDraft,
+  } = useAppContext();
 
-  const [sourceMode, setSourceMode] = useState<"manual" | "library">("library");
+  const {
+    sourceMode,
+    libraryTxId,
+    caseId,
+    requestDate,
+    includeTransaction,
+    txId,
+    txPurchaseDate,
+    txAmount,
+    policyId,
+    policyWindowDays,
+    policyStatus,
+    policyAuthority,
+    registerStatus,
+    registerEntries,
+    customerMessage,
+  } = newCaseDraft;
+
+  const setSourceMode = (v: "manual" | "library") =>
+    updateNewCaseDraft({ sourceMode: v });
+  const setLibraryTxId = (v: string) => updateNewCaseDraft({ libraryTxId: v });
+  const setCaseId = (v: string) => updateNewCaseDraft({ caseId: v });
+  const setRequestDate = (v: string) => updateNewCaseDraft({ requestDate: v });
+  const setIncludeTransaction = (v: boolean) =>
+    updateNewCaseDraft({ includeTransaction: v });
+  const setTxId = (v: string) => updateNewCaseDraft({ txId: v });
+  const setTxPurchaseDate = (v: string) =>
+    updateNewCaseDraft({ txPurchaseDate: v });
+  const setTxAmount = (v: string) => updateNewCaseDraft({ txAmount: v });
+  const setPolicyId = (v: string) => updateNewCaseDraft({ policyId: v });
+  const setPolicyWindowDays = (v: string) =>
+    updateNewCaseDraft({ policyWindowDays: v });
+  const setPolicyStatus = (v: Policy["status"]) =>
+    updateNewCaseDraft({ policyStatus: v });
+  const setPolicyAuthority = (v: Policy["authority"]) =>
+    updateNewCaseDraft({ policyAuthority: v });
+  const setRegisterStatus = (v: "available" | "unavailable") =>
+    updateNewCaseDraft({ registerStatus: v });
+  const setCustomerMessage = (v: string) =>
+    updateNewCaseDraft({ customerMessage: v });
+
   const [library, setLibrary] = useState<LibraryResponse | null>(null);
-  const [libraryTxId, setLibraryTxId] = useState("");
-
-  const [caseId, setCaseId] = useState("");
-  const [requestDate, setRequestDate] = useState("");
-  const [includeTransaction, setIncludeTransaction] = useState(true);
-  const [txId, setTxId] = useState("");
-  const [txPurchaseDate, setTxPurchaseDate] = useState("");
-  const [txAmount, setTxAmount] = useState("");
-
-  const [policyId, setPolicyId] = useState("");
-  const [policyWindowDays, setPolicyWindowDays] = useState("");
-  const [policyStatus, setPolicyStatus] = useState<Policy["status"]>("active");
-  const [policyAuthority, setPolicyAuthority] =
-    useState<Policy["authority"]>("official");
-
-  const [registerStatus, setRegisterStatus] = useState<
-    "available" | "unavailable"
-  >("available");
-  const [registerEntries, setRegisterEntries] = useState<RegisterEntry[]>([]);
-  const [customerMessage, setCustomerMessage] = useState("");
 
   function handleLoadDemoValues() {
-    setSourceMode("manual");
-    setCaseId("DD-NEW-001");
-    setRequestDate(DEMO_CASE.requestDate);
-    setIncludeTransaction(true);
-    setTxId(DEMO_CASE.transactions[0].id);
-    setTxPurchaseDate(DEMO_CASE.transactions[0].purchaseDate);
-    setTxAmount(String(DEMO_CASE.transactions[0].amount));
-    setPolicyId(DEMO_CASE.policies[0].id);
-    setPolicyWindowDays(String(DEMO_CASE.policies[0].windowDays));
-    setPolicyStatus(DEMO_CASE.policies[0].status);
-    setPolicyAuthority(DEMO_CASE.policies[0].authority);
-    setRegisterStatus("available");
-    setRegisterEntries([]);
-    setCustomerMessage(DEMO_CASE.customerMessage);
-    setLibraryTxId("TX-1001");
+    updateNewCaseDraft({
+      sourceMode: "manual",
+      caseId: "DD-NEW-001",
+      requestDate: DEMO_CASE.requestDate,
+      includeTransaction: true,
+      txId: DEMO_CASE.transactions[0].id,
+      txPurchaseDate: DEMO_CASE.transactions[0].purchaseDate,
+      txAmount: String(DEMO_CASE.transactions[0].amount),
+      policyId: DEMO_CASE.policies[0].id,
+      policyWindowDays: String(DEMO_CASE.policies[0].windowDays),
+      policyStatus: DEMO_CASE.policies[0].status,
+      policyAuthority: DEMO_CASE.policies[0].authority,
+      registerStatus: "available",
+      registerEntries: [],
+      customerMessage: DEMO_CASE.customerMessage,
+      libraryTxId: "TX-1001",
+    });
   }
 
   function handleClearForm() {
-    setCaseId("");
-    setRequestDate("");
-    setTxId("");
-    setTxPurchaseDate("");
-    setTxAmount("");
-    setPolicyId("");
-    setPolicyWindowDays("");
-    setRegisterEntries([]);
-    setCustomerMessage("");
-    setLibraryTxId("");
+    resetNewCaseDraft();
     setErrorMessage(null);
     setErrorIssues([]);
   }
@@ -109,28 +129,34 @@ export function NewCasePage() {
   }, [customerMessage]);
 
   function addRegisterRow() {
-    setRegisterEntries((prev) => [
-      ...prev,
-      {
-        id: `REG-${prev.length + 1}`,
-        transactionId: txId || "TX-1001",
-        extensionDays: 7,
-        status: "verified",
-      },
-    ]);
+    updateNewCaseDraft({
+      registerEntries: [
+        ...registerEntries,
+        {
+          id: `REG-${registerEntries.length + 1}`,
+          transactionId: txId || "TX-1001",
+          extensionDays: 7,
+          status: "verified",
+        },
+      ],
+    });
   }
 
   function updateRegisterRow(
     index: number,
     patch: Partial<RegisterEntry>,
   ) {
-    setRegisterEntries((prev) =>
-      prev.map((row, idx) => (idx === index ? { ...row, ...patch } : row)),
-    );
+    updateNewCaseDraft({
+      registerEntries: registerEntries.map((row, idx) =>
+        idx === index ? { ...row, ...patch } : row,
+      ),
+    });
   }
 
   function removeRegisterRow(index: number) {
-    setRegisterEntries((prev) => prev.filter((_, idx) => idx !== index));
+    updateNewCaseDraft({
+      registerEntries: registerEntries.filter((_, idx) => idx !== index),
+    });
   }
 
   async function handleSubmit(e: FormEvent) {

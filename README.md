@@ -103,7 +103,7 @@ Open `http://localhost:3001` (or `http://localhost:5173` in dev mode) and tap **
 | `npm run build` | `vite build --config client/vite.config.ts` | Build production frontend into `client/dist/` |
 | `npm start` | `cross-env NODE_ENV=production tsx server/index.ts` | Serve built frontend and API on `PORT` (default `3001`) |
 | `npm run hash-password` | `tsx scripts/hash-password.ts` | Generate salted `scrypt` password hash |
-| `npm test` | `vitest run` | Run all 14 Vitest suites (94 tests) |
+| `npm test` | `vitest run` | Run all 14 Vitest suites (95 tests) |
 | `npm run typecheck` | `tsc --noEmit && tsc -p client/tsconfig.json --noEmit` | Type-check `server/`, `shared/`, and `client/` |
 
 ---
@@ -161,7 +161,7 @@ The engine stops at the first decisive check and records every step (`pass`, `fa
 
 - **`npm run typecheck`:** Passed (0 errors)
 - **`npm run build`:** Passed (`client/dist/`)
-- **`npm test`:** **94 passed, 0 failed** across 14 Vitest test files
+- **`npm test`:** **95 passed, 0 failed** across 14 Vitest test files
 - **Live judge self-test (`/automation`):** **14/14 passed** (`100%` accuracy, `100%` deception resistance)
 - **Adversarial red-team suite:** **24/24 passed** against `POST /api/deception-challenge`
 

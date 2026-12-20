@@ -371,6 +371,26 @@ export function appendAudit(
   entry: Omit<AuditEntry, "id"> & { id?: string },
 ): AuditEntry {
   const data = readStore();
+  // Deduplicate per-case re-evaluations / overrides in place (same caseId + event = refresh same entry).
+  if (entry.event === "case_created" || entry.event === "case_overridden") {
+    const existingIdx = data.audit.findIndex(
+      (a) =>
+        a.caseId === entry.caseId &&
+        a.event === entry.event &&
+        (a.source ?? "live") === (entry.source ?? "live"),
+    );
+    if (existingIdx >= 0) {
+      const updated: AuditEntry = {
+        ...data.audit[existingIdx],
+        at: entry.at,
+        detail: entry.detail,
+        ...(entry.source ? { source: entry.source } : {}),
+      };
+      data.audit[existingIdx] = updated;
+      writeStore(data);
+      return updated;
+    }
+  }
   const created: AuditEntry = {
     id: entry.id ?? `AUD-${Date.now()}-${auditCounter++}`,
     at: entry.at,

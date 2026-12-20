@@ -211,4 +211,51 @@ describe("platform cases API", () => {
     expect(auditRes.body[0].event).toBe("case_overridden");
     expect(auditRes.body[0].caseId).toBe("DD-001");
   });
+
+  it("re-analyzing the same live caseId updates the case and audit entry in place without duplicates", async () => {
+    const app = createApp();
+    const agent = await loginAgent(app);
+    const first = await agent.post("/api/cases").send({
+      ...DEMO_CASE,
+      caseId: "TX009",
+      requestDate: "2026-11-22",
+      registerEntries: [],
+    });
+    expect(first.status).toBe(201);
+    expect(first.body.id).toBe("TX009");
+    expect(first.body.result.decision).toBe("reject");
+
+    // Re-analyze the exact same live caseId with a verified extension.
+    const second = await agent.post("/api/cases").send({
+      ...DEMO_CASE,
+      caseId: "TX009",
+      requestDate: "2026-11-22",
+      registerEntries: [
+        {
+          id: "REG-7",
+          transactionId: "TX-1001",
+          extensionDays: 7,
+          status: "verified",
+        },
+      ],
+    });
+    expect(second.status).toBe(201);
+    expect(second.body.id).toBe("TX009");
+    expect(second.body.result.decision).toBe("approve");
+
+    const casesRes = await agent.get("/api/cases");
+    expect(casesRes.status).toBe(200);
+    const matchingCases = casesRes.body.filter((c: { id: string }) => c.id === "TX009");
+    expect(matchingCases).toHaveLength(1);
+    expect(matchingCases[0].result.decision).toBe("approve");
+
+    const auditRes = await agent.get("/api/audit");
+    expect(auditRes.status).toBe(200);
+    const matchingAudit = auditRes.body.filter(
+      (a: { caseId: string; event: string }) =>
+        a.caseId === "TX009" && a.event === "case_created",
+    );
+    expect(matchingAudit).toHaveLength(1);
+    expect(matchingAudit[0].detail).toContain("approve");
+  });
 });

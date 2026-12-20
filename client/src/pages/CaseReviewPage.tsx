@@ -19,7 +19,8 @@ export function CaseReviewPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const { dataVersion, bumpDataVersion, pushToast } = useAppContext();
+  const { dataVersion, bumpDataVersion, pushToast, resetNewCaseDraft } =
+    useAppContext();
   const prefersReducedMotion = useReducedMotion();
 
   const navState = location.state as { from?: string; fromLabel?: string } | null;
@@ -103,6 +104,7 @@ export function CaseReviewPage() {
       );
       setItem(updated);
       setNote("");
+      resetNewCaseDraft();
       bumpDataVersion();
       pushToast(`Override saved for case ${item.id}.`, "success");
     } catch (err) {
@@ -191,14 +193,19 @@ export function CaseReviewPage() {
             <button
               type="button"
               onClick={handleGoBack}
-              title={navState?.fromLabel ? `Back to ${navState.fromLabel}` : "Back to previous page"}
-              aria-label={navState?.fromLabel ? `Back to ${navState.fromLabel}` : "Back to previous page"}
-              className="dd-btn-secondary inline-flex h-7 w-7 items-center justify-center rounded-lg transition hover:-translate-y-0.5 active:scale-95"
+              title={navState?.fromLabel ? `Back to ${navState.fromLabel}` : "Back to previous activity"}
+              aria-label={navState?.fromLabel ? `Back to ${navState.fromLabel}` : "Back to previous activity"}
+              className="dd-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition hover:-translate-y-0.5 active:scale-95"
             >
               <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M19 12H5" />
                 <path d="M12 19l-7-7 7-7" />
               </svg>
+              <span>
+                {navState?.fromLabel
+                  ? `Back to ${navState.fromLabel}`
+                  : "Back to previous activity"}
+              </span>
             </button>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2.5">

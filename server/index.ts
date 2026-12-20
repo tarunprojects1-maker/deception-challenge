@@ -244,9 +244,12 @@ function evaluateAndSaveCase(
   const factChecks = buildFactChecks(input, result);
   const decisiveFactor = buildDecisiveFactor(input, result);
   const simulatedActions = buildSimulatedActions(result, now);
-  const caseId = getCase(input.caseId)
-    ? `${input.caseId}-${randomUUID().slice(0, 6)}`
-    : input.caseId;
+  const existingCase = getCase(input.caseId);
+  const isUpdatingLive = Boolean(existingCase && existingCase.source !== "demo");
+  const caseId =
+    existingCase && existingCase.source === "demo"
+      ? `${input.caseId}-${randomUUID().slice(0, 6)}`
+      : input.caseId;
 
   const stored: StoredCase = {
     id: caseId,
@@ -257,10 +260,10 @@ function evaluateAndSaveCase(
     simulatedActions,
     status: statusFromDecision(result.decision),
     source: "live",
-    batchId: batchId ?? null,
+    batchId: batchId ?? (isUpdatingLive ? existingCase!.batchId : null),
     reviewerNote: null,
     overrideDecision: null,
-    createdAt: now,
+    createdAt: isUpdatingLive ? existingCase!.createdAt : now,
     updatedAt: now,
   };
 
@@ -270,7 +273,9 @@ function evaluateAndSaveCase(
     caseId: stored.id,
     event: "case_created",
     source: "live",
-    detail: `Created case ${stored.id} with engine decision ${result.decision} (${result.reasonCode}).`,
+    detail: isUpdatingLive
+      ? `Updated case ${stored.id} with engine decision ${result.decision} (${result.reasonCode}).`
+      : `Created case ${stored.id} with engine decision ${result.decision} (${result.reasonCode}).`,
   });
 
   return { status: 201, body: enrichCase(stored) };
