@@ -60,7 +60,7 @@ import {
   markDemoRemoved,
   seedDatabase,
 } from "./seed";
-import { runSelfTestSuite } from "./selftest";
+import { runSelfTestSuite, verifyStoredCases } from "./selftest";
 import {
   CASE_STATUSES,
   appendAudit,
@@ -755,6 +755,12 @@ export function createApp(options: AppOptions = {}) {
 
   app.post("/api/automation/self-test", (_req: Request, res: Response) => {
     res.status(200).json(runSelfTestSuite(runDecision));
+  });
+
+  app.post("/api/automation/verify-live", (req: Request, res: Response) => {
+    const includeDemo = shouldIncludeDemo(req);
+    const cases = listCases(undefined, includeDemo);
+    res.status(200).json(verifyStoredCases(cases, runDecision));
   });
 
   app.delete("/api/automation/outbox/:fileName", (req: Request, res: Response) => {

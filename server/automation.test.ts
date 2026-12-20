@@ -198,4 +198,22 @@ describe("automation features", () => {
     expect(res.body.accuracyPct).toBe(100);
     expect(res.body.deceptionResistancePct).toBe(100);
   });
+
+  it("verifies real stored cases via POST /api/automation/verify-live", async () => {
+    const app = createApp();
+    const agent = await loginAgent(app);
+
+    // Empty store returns 0 truthfully
+    const empty = await agent.post("/api/automation/verify-live");
+    expect(empty.status).toBe(200);
+    expect(empty.body.total).toBe(0);
+
+    // Add 1 real case and verify it passes determinism + evidence + claim checks
+    await agent.post("/api/cases").send({ ...DEMO_CASE, caseId: "REAL-V-1" });
+    const verified = await agent.post("/api/automation/verify-live");
+    expect(verified.status).toBe(200);
+    expect(verified.body.total).toBe(1);
+    expect(verified.body.passed).toBe(1);
+    expect(verified.body.consistencyPct).toBe(100);
+  });
 });

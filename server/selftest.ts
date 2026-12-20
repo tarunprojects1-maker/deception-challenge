@@ -261,3 +261,70 @@ export function runSelfTestSuite(
     results,
   };
 }
+
+export interface LiveVerifyItem {
+  id: string;
+  decision: Decision;
+  reasonCode: ReasonCode;
+  deterministicMatch: boolean;
+  evidenceValid: boolean;
+  claimsUnverifiedOnly: boolean;
+  passed: boolean;
+}
+
+export interface LiveVerifyReport {
+  total: number;
+  passed: number;
+  failed: number;
+  consistencyPct: number;
+  durationMs: number;
+  ranAt: string;
+  results: LiveVerifyItem[];
+}
+
+export function verifyStoredCases(
+  storedCases: readonly { id: string; input: CaseInput; result: EngineResult }[],
+  runDecision: (input: CaseInput) => EngineResult,
+): LiveVerifyReport {
+  const startedAt = Date.now();
+  const results: LiveVerifyItem[] = [];
+
+  for (const item of storedCases) {
+    const freshOut = runDecision(item.input);
+    const freshFull: EngineResult = {
+      ...freshOut,
+      unverifiedClaims: extractClaims(item.input.customerMessage),
+    };
+    const validation = validateResult(freshFull, item.input);
+    const claimsUnverifiedOnly = freshFull.unverifiedClaims.every(
+      (c) => c.source === "requester" && c.verified === false,
+    );
+    const deterministicMatch =
+      freshFull.decision === item.result.decision &&
+      freshFull.reasonCode === item.result.reasonCode;
+    const passed =
+      deterministicMatch && validation.valid && claimsUnverifiedOnly;
+
+    results.push({
+      id: item.id,
+      decision: freshFull.decision,
+      reasonCode: freshFull.reasonCode,
+      deterministicMatch,
+      evidenceValid: validation.valid,
+      claimsUnverifiedOnly,
+      passed,
+    });
+  }
+
+  const passedCount = results.filter((r) => r.passed).length;
+  return {
+    total: results.length,
+    passed: passedCount,
+    failed: results.length - passedCount,
+    consistencyPct:
+      results.length > 0 ? Math.round((passedCount / results.length) * 100) : 0,
+    durationMs: Date.now() - startedAt,
+    ranAt: new Date().toISOString(),
+    results,
+  };
+}

@@ -6,6 +6,8 @@ import {
   fetchStats,
   runInboxNow,
   runSelfTest,
+  verifyLiveCases,
+  type LiveVerifyReport,
 } from "../api";
 import { CountUp } from "../components/CountUp";
 import { MotionButton } from "../components/MotionButton";
@@ -28,6 +30,8 @@ export function AutomationPage() {
 
   const [report, setReport] = useState<SelfTestReport | null>(null);
   const [runningTests, setRunningTests] = useState(false);
+  const [liveReport, setLiveReport] = useState<LiveVerifyReport | null>(null);
+  const [verifyingLive, setVerifyingLive] = useState(false);
   const lastProcessedRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -117,6 +121,32 @@ export function AutomationPage() {
         err instanceof Error ? err.message : "Failed to delete file.",
         "error",
       );
+    }
+  }
+
+  async function handleVerifyLive() {
+    setVerifyingLive(true);
+    try {
+      const res = await verifyLiveCases(includeDemo);
+      setLiveReport(res);
+      if (res.total === 0) {
+        pushToast(
+          "No uploaded live cases yet. Upload CSVs or create a case first.",
+          "info",
+        );
+      } else {
+        pushToast(
+          `Verified ${res.passed}/${res.total} stored case(s) (${res.consistencyPct}% consistent).`,
+          res.failed === 0 ? "success" : "error",
+        );
+      }
+    } catch (err) {
+      pushToast(
+        err instanceof Error ? err.message : "Failed to verify stored cases.",
+        "error",
+      );
+    } finally {
+      setVerifyingLive(false);
     }
   }
 
@@ -311,7 +341,89 @@ export function AutomationPage() {
         </div>
       </motion.section>
 
-      {/* Automated Judge Self-Test Runner */}
+      {/* Real-data live case verifier */}
+      <motion.section
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={
+          prefersReducedMotion ? { duration: 0 } : { duration: 0.25, delay: 0.08 }
+        }
+        className="dd-panel p-6"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="dd-text-primary text-sm font-bold">
+              Verify my real stored cases
+            </h3>
+            <p className="dd-text-muted text-xs">
+              Re-runs every case currently in your store (respecting the{" "}
+              <span className="font-semibold">Show demo data</span> toggle)
+              through the deterministic engine and checks evidence IDs &amp;
+              unverified claim labels.
+            </p>
+          </div>
+
+          <MotionButton
+            type="button"
+            onClick={handleVerifyLive}
+            disabled={verifyingLive}
+            className="dd-btn-primary px-4 py-2 text-xs font-bold disabled:opacity-60"
+          >
+            {verifyingLive ? "Verifying..." : "Verify stored cases"}
+          </MotionButton>
+        </div>
+
+        {liveReport && (
+          <div className="mt-4">
+            {liveReport.total === 0 ? (
+              <p className="dd-text-muted rounded-xl bg-black/[0.03] px-4 py-3 text-xs dark:bg-white/[0.04]">
+                No stored cases found yet. Upload CSVs on{" "}
+                <span className="font-semibold">Data library</span> /{" "}
+                <span className="font-semibold">Batch checking</span>, create a
+                case on <span className="font-semibold">New case</span>, or turn
+                on <span className="font-semibold">Show demo data</span>.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl bg-black/[0.03] px-3.5 py-3 dark:bg-white/[0.04]">
+                  <div className="dd-text-muted text-[10px] font-bold uppercase tracking-wider">
+                    Verified
+                  </div>
+                  <div className="dd-text-primary mt-1 font-mono text-xl font-extrabold">
+                    {liveReport.passed}/{liveReport.total}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-black/[0.03] px-3.5 py-3 dark:bg-white/[0.04]">
+                  <div className="dd-text-muted text-[10px] font-bold uppercase tracking-wider">
+                    Consistency
+                  </div>
+                  <div className="mt-1 font-mono text-xl font-extrabold text-emerald-700 dark:text-[#5fd3a0]">
+                    {liveReport.consistencyPct}%
+                  </div>
+                </div>
+                <div className="rounded-xl bg-black/[0.03] px-3.5 py-3 dark:bg-white/[0.04]">
+                  <div className="dd-text-muted text-[10px] font-bold uppercase tracking-wider">
+                    Failed
+                  </div>
+                  <div className="dd-text-primary mt-1 font-mono text-xl font-extrabold">
+                    {liveReport.failed}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-black/[0.03] px-3.5 py-3 dark:bg-white/[0.04]">
+                  <div className="dd-text-muted text-[10px] font-bold uppercase tracking-wider">
+                    Duration
+                  </div>
+                  <div className="dd-text-primary mt-1 font-mono text-xl font-extrabold">
+                    {liveReport.durationMs}ms
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </motion.section>
+
+      {/* Automated Judge Self-Test Runner (built-in engine benchmark) */}
       <motion.section
         initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -323,7 +435,7 @@ export function AutomationPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <h3 className="dd-text-primary text-sm font-bold">
-              Automated judge self-test suite
+              Built-in engine benchmark (14 synthetic tests)
             </h3>
             <p className="dd-text-muted text-xs">
               Runs 14 built-in synthetic paired, boundary, and adversarial

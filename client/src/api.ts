@@ -285,6 +285,31 @@ export function runSelfTest(): Promise<SelfTestReport> {
   });
 }
 
+export interface LiveVerifyReport {
+  total: number;
+  passed: number;
+  failed: number;
+  consistencyPct: number;
+  durationMs: number;
+  ranAt: string;
+  results: Array<{
+    id: string;
+    decision: import("./types").Decision;
+    reasonCode: import("./types").ReasonCode;
+    deterministicMatch: boolean;
+    evidenceValid: boolean;
+    claimsUnverifiedOnly: boolean;
+    passed: boolean;
+  }>;
+}
+
+export function verifyLiveCases(includeDemo = false): Promise<LiveVerifyReport> {
+  const query = includeDemo ? "?include=demo" : "";
+  return requestJson<LiveVerifyReport>(`/api/automation/verify-live${query}`, {
+    method: "POST",
+  });
+}
+
 export function deleteCaseById(
   id: string,
 ): Promise<{ deleted: boolean; id: string }> {
