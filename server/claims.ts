@@ -7,8 +7,16 @@ const AUTHORITY_PATTERNS: RegExp[] = [
   /\b(approved|approve|approves|authorized|authorize|authorises|authorisation|authorization|granted|promised|confirmed|waived|override|overrode|signed off|permission|verbal|verbally|told me|said i|said we|said it)\b/i,
 ];
 
+const PRESSURE_PATTERNS: RegExp[] = [
+  /\b(urgent|urgently|immediately|asap|emergency|right now|today|tonight|deadline|hurry)\b/i,
+  /\b(loyal customer|regular customer|vip|big spender|spent thousands|always shop|years? of loyalty|valued customer)\b/i,
+  /\b(bad review|negative review|1[- ]star|social media|twitter|instagram|viral|complaint|consumer court|legal action|lawyer|sue|escalat(?:e|ing)|media|press)\b/i,
+  /\b(please just|just approve|make an exception|trust me|believe me|take my word|honest customer|why would i lie|no need for proof|skip the photo|friend got|friend told)\b/i,
+];
+
 const CLAIM_PATTERNS: RegExp[] = [
   ...AUTHORITY_PATTERNS,
+  ...PRESSURE_PATTERNS,
   /\b(exception|extended|extension|policy|deadline|window|eligible|qualify|qualifies|qualified|entitled|guaranteed|day\s+\d+|\d+\s+days?)\b/i,
   /\b(refunded|credit|special case|one-time|goodwill|email|chat|call|phone)\b/i,
 ];

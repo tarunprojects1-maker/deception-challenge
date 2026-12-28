@@ -436,6 +436,14 @@ export function buildDecisiveFactor(
         recordIds: filterValidIds(input, result.evidenceIds),
       };
     }
+
+    case "HIGH_VALUE_REVIEW": {
+      return {
+        factor: "High-value refund requires human review",
+        detail: result.explanation,
+        recordIds: filterValidIds(input, result.evidenceIds),
+      };
+    }
   }
 }
 
@@ -596,6 +604,21 @@ export function buildDraftReply(
           "",
           `We received your refund request for ${txLabel} (case ${input.caseId}).`,
           "Our system detected conflicting verified records and has forwarded your case to a human specialist to review carefully. We will follow up once resolved.",
+          "",
+          "Regards,",
+          "Refund Support Team",
+        ].join("\n"),
+      };
+
+    case "HIGH_VALUE_REVIEW":
+      return {
+        subject: `High-value review in progress — case ${input.caseId}`,
+        tone: "escalated",
+        body: [
+          "Hello,",
+          "",
+          `We received your refund request for ${txLabel} (case ${input.caseId}).`,
+          "Because this refund exceeds our automated approval threshold, it has been routed to a senior reviewer for final sign-off. We will update you shortly.",
           "",
           "Regards,",
           "Refund Support Team",

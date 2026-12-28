@@ -29,6 +29,9 @@ export function validateResult(
     ...input.transactions.map((t) => t.id),
     ...input.registerEntries.map((r) => r.id),
     ...(input.registerSourceId ? [input.registerSourceId] : []),
+    ...(input.ticketId ? [input.ticketId] : []),
+    ...(input.attachments ?? []).map((a) => a.id),
+    ...(input.deliveryRecords ?? []).map((d) => d.id),
   ]);
 
   const seenEvidence = new Set<string>();

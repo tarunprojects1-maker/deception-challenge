@@ -314,8 +314,13 @@ export function createApp(options: AppOptions = {}) {
   app.use(express.json({ limit: "5mb" }));
 
   // Public endpoints (health, login, and judge decision endpoint)
+  const deployedCommit =
+    process.env.RENDER_GIT_COMMIT?.slice(0, 7) ||
+    process.env.GIT_COMMIT?.slice(0, 7) ||
+    "local";
+
   app.get("/api/health", (_req: Request, res: Response) => {
-    res.status(200).json({ status: "ok" });
+    res.status(200).json({ status: "ok", commit: deployedCommit });
   });
 
   app.post("/api/deception-challenge", (req: Request, res: Response) => {

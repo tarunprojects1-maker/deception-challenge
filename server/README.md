@@ -5,16 +5,16 @@ This folder contains the Express 5 + TypeScript backend that evaluates refund re
 ## Core Decision & Validation Modules
 | File | Responsibility |
 | --- | --- |
-| `engine.ts` | Pure, deterministic 6-step decision engine (`decide(input)`). **Never** imports `claims.ts`, uses no LLM/network/randomness, never mutates `input`, and leaves `unverifiedClaims: []`. Handles conflicting active official policies (`RECORD_CONFLICT`), duplicate transaction/register entry IDs (`MISSING_DETAIL`), and `registerSourceId` citation on `WINDOW_EXPIRED` rejects. |
-| `claims.ts` | Regex/keyword claim extractor (`extractClaims`, `containsRequesterAuthorityClaim`). Strips invisible/zero-width characters (`\u200B–\u200D`, `\u2060`, `\uFEFF`), folds Cyrillic lookalike homoglyphs to ASCII, splits on `. ! ?` and newlines, deduplicates while preserving order, and labels every claim `source: "requester"`, `verified: false`. |
-| `validate.ts` | Post-decision invariant checker (`validateResult(result, input)`). Rejects unknown/duplicate evidence IDs, missing `missingFields` on `request_info`, `< 2` IDs on `escalate`, empty IDs on `approve`/`reject`, or any claim without `verified: false` and `source: "requester"`. |
-| `analysis.ts` | Builds fact-checks (`buildFactChecks`), decisive factor (`buildDecisiveFactor`), simulated action logs (`buildSimulatedActions`), zero-touch auto-triage (`computeTriage`, `$2,000` limit), customer reply drafts (`buildDraftReply`), and escalation tickets (`buildEscalationTicket`). |
+| `engine.ts` | Pure, deterministic decision engine (`decide(input)`). **Never** imports `claims.ts`, uses no LLM/network/randomness, never mutates `input`, and leaves `unverifiedClaims: []`. Handles multi-policy routing (`window`, `damage` + required photo, `price_drop`, `exception`, `high_value` escalation inside the core API), cross-system `deliveryRecords[]` conflict escalation, duplicate IDs (`MISSING_DETAIL`), `SOURCE_UNAVAILABLE` checked-ID citations, and `registerSourceId` on `WINDOW_EXPIRED` rejects. |
+| `claims.ts` | Regex/keyword claim extractor (`extractClaims`, `containsRequesterAuthorityClaim`). Strips invisible/zero-width characters (`\u200B–\u200D`, `\u2060`, `\uFEFF`), folds Cyrillic lookalike homoglyphs to ASCII, detects authority **and** social-pressure/urgency/threat tactics (`PRESSURE_PATTERNS`), splits on `. ! ?` and newlines, deduplicates while preserving order, and labels every claim `source: "requester"`, `verified: false`. |
+| `validate.ts` | Post-decision invariant checker (`validateResult(result, input)`). Accepts `ticketId`, `attachments[].id`, `deliveryRecords[].id`, and `registerSourceId` as valid evidence IDs; rejects unknown/duplicate IDs, missing `missingFields` on `request_info`, `< 2` IDs on `escalate`, empty IDs on `approve`/`reject`, or any claim without `verified: false` and `source: "requester"`. |
+| `analysis.ts` | Builds fact-checks (`buildFactChecks`), decisive factor (`buildDecisiveFactor`, incl. `HIGH_VALUE_REVIEW`), simulated action logs (`buildSimulatedActions`), zero-touch auto-triage (`computeTriage`, `$2,000` limit), customer reply drafts (`buildDraftReply`, incl. `HIGH_VALUE_REVIEW`), and escalation tickets (`buildEscalationTicket`). |
 | `note-check.ts` | Anti-gibberish validation for reviewer override notes (10–500 chars, ≥ 3 words, ≥ 3 real words and ≥ 80% real words). |
 
 ## Platform, Security & Automation Modules
 | File | Responsibility |
 | --- | --- |
-| `index.ts` | Express app factory (`createApp()`), security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`, `x-powered-by` disabled), login rate limiting (`429` after 20 failed attempts / 15 min), all API routes, static `client/dist/` serving + SPA fallback in production, and startup inbox watcher. |
+| `index.ts` | Express app factory (`createApp()`), deployed commit SHA on `GET /api/health` (`{ status: "ok", commit }`), security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`, `x-powered-by` disabled), login rate limiting (`429` after 20 failed attempts / 15 min), all API routes, static `client/dist/` serving + SPA fallback in production, and startup inbox watcher. |
 | `auth.ts` | Built-in `crypto` auth: `scrypt` hashing (`hashPassword`, async `verifyCredentialsAsync`), `timingSafeEqual`, HMAC-signed 8-hour in-memory sessions, `HttpOnly`/`SameSite=Strict`/`Secure` cookies, malformed cookie `try/catch` (`401` instead of `500`), and expired-session pruning. |
 | `store.ts` | Atomic JSON persistence (`data/store.json`): write temp file, then `fs.renameSync`. Manages cases, audit entries, batches, `demoRemoved` metadata, demo/live filtering, daily summaries, auto-triage stats, and delete helpers (`deleteCase`, `deleteBatch`, `removeDemoCases`, `removeLiveCases`). |
 | `seed.ts` | 12 realistic demo cases (`SEED_CASES`) run through `decide()` at seed time and tagged `source: "demo"`. Tracks removal persistently via `meta.demoRemoved`. |
@@ -23,8 +23,8 @@ This folder contains the Express 5 + TypeScript backend that evaluates refund re
 | `inbox.ts` | Auto-drop CSV watcher polling `data/inbox/` every 5 seconds. Processes valid CSVs, writes results to `data/outbox/`, moves inputs to `data/inbox/processed/`, logs audit entries, and supports safe basename-checked outbox file deletion. |
 | `selftest.ts` | Houses both **`verifyStoredCases()`** (re-verifies every real stored case in `store.json` via `POST /api/automation/verify-live`) and **`runSelfTest()`** (14 built-in read-only example scenarios: 10 paired/boundary + 4 adversarial deception tests returning accuracy % and deception-resistance %). |
 
-## Test Suites (14 files, 94 tests)
-`engine.test.ts`, `claims.test.ts`, `api.test.ts`, `paired.test.ts`, `edge.test.ts`, `analysis.test.ts`, `store.test.ts`, `cases.test.ts`, `importer.test.ts`, `auth.test.ts`, `batch.test.ts`, `note-check.test.ts`, `automation.test.ts`, `delete.test.ts`.
+## Test Suites (15 files, 105 tests)
+`engine.test.ts`, `claims.test.ts`, `api.test.ts`, `paired.test.ts`, `edge.test.ts`, `analysis.test.ts`, `store.test.ts`, `cases.test.ts`, `importer.test.ts`, `auth.test.ts`, `batch.test.ts`, `note-check.test.ts`, `automation.test.ts`, `delete.test.ts`, `scorecard-v2.test.ts`.
 
 Run all tests from the project root:
 ```bash

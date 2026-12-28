@@ -33,7 +33,8 @@ describe("authentication and sessions", () => {
     const res = await request(app).get("/api/health");
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: "ok" });
+    expect(res.body.status).toBe("ok");
+    expect(typeof res.body.commit).toBe("string");
   });
 
   it("allows unauthenticated POST /api/deception-challenge and open access to reviewer routes", async () => {

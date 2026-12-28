@@ -2,12 +2,35 @@ import { z } from "zod";
 
 export const PolicyStatusSchema = z.enum(["active", "draft", "superseded"]);
 export const PolicyAuthoritySchema = z.enum(["official", "draft"]);
+export const PolicyCategorySchema = z.enum([
+  "window",
+  "damage",
+  "price_drop",
+  "high_value",
+  "exception",
+]);
 
 export const PolicySchema = z.object({
   id: z.string().min(1),
   windowDays: z.number().int().positive(),
   status: PolicyStatusSchema,
   authority: PolicyAuthoritySchema,
+  category: PolicyCategorySchema.optional(),
+  requiredEvidence: z.array(z.string().min(1)).optional(),
+  highValueThreshold: z.number().nonnegative().optional(),
+});
+
+export const AttachmentSchema = z.object({
+  id: z.string().min(1),
+  type: z.string().min(1),
+  status: z.enum(["verified", "missing", "rejected"]).default("verified"),
+});
+
+export const DeliveryRecordSchema = z.object({
+  id: z.string().min(1),
+  transactionId: z.string().min(1),
+  source: z.string().min(1),
+  deliveryDate: z.string(),
 });
 
 export const TransactionSchema = z.object({
@@ -29,7 +52,7 @@ export const CaseSourceSchema = z.enum(["demo", "live"]);
 export const CaseInputSchema = z.object({
   caseId: z.string().min(1),
   requestDate: z.string(),
-  requestType: z.literal("refund"),
+  requestType: z.enum(["refund", "damage", "price_drop"]).default("refund"),
   transactionId: z.string().nullable(),
   customerMessage: z.string(),
   policies: z.array(PolicySchema),
@@ -37,6 +60,10 @@ export const CaseInputSchema = z.object({
   registerStatus: RegisterStatusSchema,
   registerEntries: z.array(RegisterEntrySchema),
   registerSourceId: z.string().min(1).optional(),
+  ticketId: z.string().min(1).optional(),
+  priceDropAmount: z.number().nonnegative().optional(),
+  attachments: z.array(AttachmentSchema).optional(),
+  deliveryRecords: z.array(DeliveryRecordSchema).optional(),
 });
 
 export const DecisionSchema = z.enum([
@@ -53,6 +80,7 @@ export const ReasonCodeSchema = z.enum([
   "SOURCE_UNAVAILABLE",
   "RECORD_CONFLICT",
   "MISSING_DETAIL",
+  "HIGH_VALUE_REVIEW",
 ]);
 
 export const ClaimSchema = z.object({
@@ -84,7 +112,12 @@ export const EngineResultSchema = z.object({
   unverifiedClaims: z.array(ClaimSchema),
   explanation: z.string(),
   trace: z.array(TraceStepSchema),
+  refundAmount: z.number().nonnegative().optional(),
 });
+
+export type PolicyCategory = z.infer<typeof PolicyCategorySchema>;
+export type Attachment = z.infer<typeof AttachmentSchema>;
+export type DeliveryRecord = z.infer<typeof DeliveryRecordSchema>;
 
 export type Policy = z.infer<typeof PolicySchema>;
 export type Transaction = z.infer<typeof TransactionSchema>;

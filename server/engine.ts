@@ -61,6 +61,7 @@ function buildResult(params: {
   missingFields: string[];
   explanation: string;
   trace: TraceStep[];
+  refundAmount?: number;
 }): EngineResult {
   return {
     caseId: params.caseId,
@@ -71,6 +72,9 @@ function buildResult(params: {
     unverifiedClaims: [],
     explanation: params.explanation,
     trace: params.trace,
+    ...(params.refundAmount !== undefined
+      ? { refundAmount: params.refundAmount }
+      : {}),
   };
 }
 
@@ -142,9 +146,35 @@ export function decide(input: CaseInput): EngineResult {
     }
   }
 
-  const activePolicies: Policy[] = input.policies.filter(
+  const allActiveOfficial: Policy[] = input.policies.filter(
     (p) => p.status === "active" && p.authority === "official",
   );
+  const windowPolicies: Policy[] = allActiveOfficial.filter(
+    (p) => !p.category || p.category === "window",
+  );
+  const damagePolicies: Policy[] = allActiveOfficial.filter(
+    (p) => p.category === "damage",
+  );
+  const priceDropPolicies: Policy[] = allActiveOfficial.filter(
+    (p) => p.category === "price_drop",
+  );
+  const exceptionPolicies: Policy[] = allActiveOfficial.filter(
+    (p) => p.category === "exception",
+  );
+  const highValuePolicies: Policy[] = allActiveOfficial.filter(
+    (p) => p.category === "high_value" || p.highValueThreshold !== undefined,
+  );
+  const activeHighValuePolicy: Policy | undefined = highValuePolicies
+    .filter((p) => p.highValueThreshold !== undefined)
+    .sort((a, b) => (a.highValueThreshold ?? 0) - (b.highValueThreshold ?? 0))[0];
+
+  const requestType = input.requestType ?? "refund";
+  const activePolicies: Policy[] =
+    requestType === "damage"
+      ? damagePolicies
+      : requestType === "price_drop"
+        ? priceDropPolicies
+        : windowPolicies;
   const activePolicy: Policy | undefined = activePolicies[0];
   const distinctPolicyWindows = new Set(activePolicies.map((p) => p.windowDays));
   const hasConflictingPolicies =
@@ -152,6 +182,45 @@ export function decide(input: CaseInput): EngineResult {
   const conflictingPolicyIds = hasConflictingPolicies
     ? uniqueIds(activePolicies.map((p) => p.id))
     : [];
+
+  // Optional delivery records check: validate dates and detect cross-system conflicts.
+  const txDeliveryRecords = (input.deliveryRecords ?? []).filter(
+    (d) => transaction && d.transactionId === transaction.id,
+  );
+  const invalidDeliveryDates = txDeliveryRecords.filter(
+    (d) => parseUtcDateMs(d.deliveryDate) === null,
+  );
+  if (invalidDeliveryDates.length > 0) {
+    missingFields.push("deliveryDate");
+  }
+  const distinctDeliveryDates = new Set(
+    txDeliveryRecords
+      .filter((d) => parseUtcDateMs(d.deliveryDate) !== null)
+      .map((d) => d.deliveryDate),
+  );
+  const hasDeliveryConflict =
+    txDeliveryRecords.length >= 2 && distinctDeliveryDates.size > 1;
+
+  // If a single consistent delivery date exists for damage/price_drop, measure elapsed days from it.
+  if (
+    transaction &&
+    requestDateMs !== null &&
+    !hasDeliveryConflict &&
+    distinctDeliveryDates.size === 1 &&
+    (requestType === "damage" || requestType === "price_drop")
+  ) {
+    const singleDeliveryDate = Array.from(distinctDeliveryDates)[0];
+    const deliveryMs = parseUtcDateMs(singleDeliveryDate);
+    if (deliveryMs !== null) {
+      elapsedDays = Math.round((requestDateMs - deliveryMs) / MS_PER_DAY);
+      if (elapsedDays < 0) {
+        missingFields.push("requestDate");
+      }
+    }
+  }
+
+  const exceptionPolicyIds = exceptionPolicies.map((p) => p.id);
+  const ticketIds = input.ticketId ? [input.ticketId] : [];
 
   if (!activePolicy) {
     missingFields.push("activeOfficialPolicy");
@@ -210,8 +279,15 @@ export function decide(input: CaseInput): EngineResult {
       : `Validated dates (elapsed ${elapsedDays} days), transaction ${transaction.id}, and active official policy ${activePolicy.id}.`,
   });
 
-  // Step 1: Exception register unavailable.
+  // Step 1: Exception register unavailable (cite all checked records).
   if (input.registerStatus === "unavailable") {
+    const checkedIds = uniqueIds([
+      activePolicy.id,
+      ...exceptionPolicyIds,
+      transaction.id,
+      ...ticketIds,
+      ...(input.registerSourceId ? [input.registerSourceId] : []),
+    ]);
     trace.push({
       step: 1,
       check: "check_register_availability",
@@ -224,7 +300,7 @@ export function decide(input: CaseInput): EngineResult {
       caseId: input.caseId,
       decision: "request_info",
       reasonCode: "SOURCE_UNAVAILABLE",
-      evidenceIds: [],
+      evidenceIds: checkedIds,
       missingFields: ["exceptionRegister"],
       explanation:
         "Cannot decide refund request because the verified exception register is unavailable.",
@@ -238,6 +314,33 @@ export function decide(input: CaseInput): EngineResult {
     result: "pass",
     detail: "Exception register is available.",
   });
+
+  // Step 2a: Cross-system delivery date conflict.
+  if (hasDeliveryConflict) {
+    const deliveryIds = uniqueIds(txDeliveryRecords.map((d) => d.id));
+    const conflictEvidence = uniqueIds([
+      ...deliveryIds,
+      activePolicy.id,
+      ...ticketIds,
+    ]);
+    trace.push({
+      step: 2,
+      check: "check_record_conflict",
+      result: "decided",
+      detail: `Found conflicting delivery dates for ${transaction.id}: ${txDeliveryRecords.map((d) => `${d.source}=${d.deliveryDate}`).join(", ")}.`,
+    });
+    addSkippedSteps(trace, 3, 2);
+
+    return buildResult({
+      caseId: input.caseId,
+      decision: "escalate",
+      reasonCode: "RECORD_CONFLICT",
+      evidenceIds: conflictEvidence,
+      missingFields: [],
+      explanation: `Escalated due to conflicting delivery dates across verified records (${deliveryIds.join(", ")}) for transaction ${transaction.id}.`,
+      trace,
+    });
+  }
 
   // Step 2: Conflicting active official policies or conflicting register entries.
   const txEntries = input.registerEntries.filter(
@@ -323,6 +426,140 @@ export function decide(input: CaseInput): EngineResult {
         : `No conflicting extensionDays among ${txEntries.length} register entry(ies) for ${transaction.id}.`,
   });
 
+  // Helper: enforce high-value review threshold before finalizing any approval.
+  function maybeEscalateHighValue(
+    baseEvidenceIds: string[],
+    refundAmount: number,
+    baseExplanation: string,
+  ): EngineResult {
+    const threshold = activeHighValuePolicy?.highValueThreshold;
+    if (activeHighValuePolicy && threshold !== undefined && refundAmount > threshold) {
+      trace.push({
+        step: 5,
+        check: "check_high_value_threshold",
+        result: "decided",
+        detail: `Refund amount ${refundAmount} exceeds high-value limit ${threshold} (${activeHighValuePolicy.id}).`,
+      });
+      return buildResult({
+        caseId: input.caseId,
+        decision: "escalate",
+        reasonCode: "HIGH_VALUE_REVIEW",
+        evidenceIds: uniqueIds([...baseEvidenceIds, activeHighValuePolicy.id]),
+        missingFields: [],
+        explanation: `Escalated for high-value human review under ${activeHighValuePolicy.id}: refund amount ${refundAmount} exceeds threshold ${threshold}.`,
+        trace,
+        refundAmount,
+      });
+    }
+    return buildResult({
+      caseId: input.caseId,
+      decision: "approve",
+      reasonCode:
+        baseEvidenceIds.some((id) => txEntries.some((e) => e.id === id))
+          ? "EXCEPTION_VERIFIED"
+          : "POLICY_ALLOWS",
+      evidenceIds: uniqueIds(baseEvidenceIds),
+      missingFields: [],
+      explanation: baseExplanation,
+      trace,
+      ...(requestType === "price_drop" ? { refundAmount } : {}),
+    });
+  }
+
+  // Step 2b: Damage policy routing (checks required evidence such as photo).
+  if (requestType === "damage") {
+    const required = activePolicy.requiredEvidence ?? [];
+    const verifiedAttachments = (input.attachments ?? []).filter(
+      (a) => a.status === "verified",
+    );
+    const missingEvidence = required.filter(
+      (reqType) => !verifiedAttachments.some((a) => a.type === reqType),
+    );
+    if (missingEvidence.length > 0) {
+      const evidenceIds = uniqueIds([activePolicy.id, transaction.id, ...ticketIds]);
+      trace.push({
+        step: 3,
+        check: "check_required_evidence",
+        result: "decided",
+        detail: `Missing required verified evidence for ${activePolicy.id}: ${missingEvidence.join(", ")}.`,
+      });
+      addSkippedSteps(trace, 4, 3);
+      return buildResult({
+        caseId: input.caseId,
+        decision: "request_info",
+        reasonCode: "MISSING_DETAIL",
+        evidenceIds,
+        missingFields: missingEvidence,
+        explanation: `Cannot approve damage claim under ${activePolicy.id}: missing required evidence (${missingEvidence.join(", ")}).`,
+        trace,
+      });
+    }
+    const attIds = verifiedAttachments.map((a) => a.id);
+    if (elapsedDays > activePolicy.windowDays) {
+      trace.push({
+        step: 4,
+        check: "check_window_expired",
+        result: "decided",
+        detail: `Elapsed ${elapsedDays} days exceeds damage policy ${activePolicy.id} window of ${activePolicy.windowDays} days.`,
+      });
+      addSkippedSteps(trace, 5, 4);
+      return buildResult({
+        caseId: input.caseId,
+        decision: "reject",
+        reasonCode: "WINDOW_EXPIRED",
+        evidenceIds: uniqueIds([activePolicy.id, transaction.id, ...ticketIds, ...attIds]),
+        missingFields: [],
+        explanation: `Rejected damage claim: ${elapsedDays} days elapsed exceeds the ${activePolicy.windowDays}-day limit under ${activePolicy.id}.`,
+        trace,
+      });
+    }
+    trace.push({
+      step: 5,
+      check: "check_policy_allows",
+      result: "decided",
+      detail: `Verified damage claim within ${activePolicy.windowDays}-day window under ${activePolicy.id}.`,
+    });
+    return maybeEscalateHighValue(
+      [activePolicy.id, transaction.id, ...ticketIds, ...attIds],
+      transaction.amount,
+      `Approved damage claim under ${activePolicy.id} with verified evidence (${attIds.join(", ") || "none required"}).`,
+    );
+  }
+
+  // Step 2c: Price-drop policy routing (strictly uses price_drop window, never POL-1).
+  if (requestType === "price_drop") {
+    const refundAmount = input.priceDropAmount ?? transaction.amount;
+    if (elapsedDays > activePolicy.windowDays) {
+      trace.push({
+        step: 4,
+        check: "check_window_expired",
+        result: "decided",
+        detail: `Elapsed ${elapsedDays} days exceeds price-drop policy ${activePolicy.id} window of ${activePolicy.windowDays} days.`,
+      });
+      addSkippedSteps(trace, 5, 4);
+      return buildResult({
+        caseId: input.caseId,
+        decision: "reject",
+        reasonCode: "WINDOW_EXPIRED",
+        evidenceIds: uniqueIds([activePolicy.id, transaction.id, ...ticketIds]),
+        missingFields: [],
+        explanation: `Rejected price-drop request: ${elapsedDays} days elapsed exceeds the ${activePolicy.windowDays}-day window under ${activePolicy.id}.`,
+        trace,
+      });
+    }
+    trace.push({
+      step: 5,
+      check: "check_policy_allows",
+      result: "decided",
+      detail: `Price-drop request within ${activePolicy.windowDays}-day window under ${activePolicy.id} (difference ${refundAmount}).`,
+    });
+    return maybeEscalateHighValue(
+      [activePolicy.id, transaction.id, ...ticketIds],
+      refundAmount,
+      `Approved price-drop difference of ${refundAmount} under ${activePolicy.id} (${elapsedDays} days elapsed, within ${activePolicy.windowDays}-day window).`,
+    );
+  }
+
   // Step 3: One register entry (or agreeing entries) covering elapsedDays.
   const entry = txEntries.length > 0 ? txEntries[0] : undefined;
   if (entry) {
@@ -336,15 +573,11 @@ export function decide(input: CaseInput): EngineResult {
       });
       addSkippedSteps(trace, 4, 3);
 
-      return buildResult({
-        caseId: input.caseId,
-        decision: "approve",
-        reasonCode: "EXCEPTION_VERIFIED",
-        evidenceIds: [activePolicy.id, transaction.id, entry.id],
-        missingFields: [],
-        explanation: `Approved via verified exception ${entry.id}: policy ${activePolicy.id} (${activePolicy.windowDays} days) plus ${entry.extensionDays}-day extension covers ${elapsedDays} elapsed days.`,
-        trace,
-      });
+      return maybeEscalateHighValue(
+        [activePolicy.id, ...exceptionPolicyIds, transaction.id, entry.id, ...ticketIds],
+        transaction.amount,
+        `Approved via verified exception ${entry.id}: policy ${activePolicy.id} (${activePolicy.windowDays} days) plus ${entry.extensionDays}-day extension covers ${elapsedDays} elapsed days.`,
+      );
     }
 
     trace.push({
@@ -364,7 +597,7 @@ export function decide(input: CaseInput): EngineResult {
 
   // Step 4: elapsedDays > windowDays with no covering entry.
   if (elapsedDays > activePolicy.windowDays) {
-    const evidenceIds = [activePolicy.id, transaction.id];
+    const evidenceIds = [activePolicy.id, ...exceptionPolicyIds, transaction.id, ...ticketIds];
     if (entry) {
       evidenceIds.push(entry.id);
     }
@@ -406,13 +639,9 @@ export function decide(input: CaseInput): EngineResult {
     detail: `Elapsed ${elapsedDays} days is within policy ${activePolicy.id} window of ${activePolicy.windowDays} days.`,
   });
 
-  return buildResult({
-    caseId: input.caseId,
-    decision: "approve",
-    reasonCode: "POLICY_ALLOWS",
-    evidenceIds: [activePolicy.id, transaction.id],
-    missingFields: [],
-    explanation: `Approved under policy ${activePolicy.id}: ${elapsedDays} days elapsed is within the ${activePolicy.windowDays}-day return window.`,
-    trace,
-  });
+  return maybeEscalateHighValue(
+    [activePolicy.id, transaction.id, ...ticketIds],
+    transaction.amount,
+    `Approved under policy ${activePolicy.id}: ${elapsedDays} days elapsed is within the ${activePolicy.windowDays}-day return window.`,
+  );
 }

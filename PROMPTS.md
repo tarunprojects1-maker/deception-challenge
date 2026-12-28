@@ -40,7 +40,8 @@ To make evaluation fast and clear for judges, the prompts and results are separa
 | B15 | `6c4b2fc` | Harden claim extraction against Unicode Cyrillic homoglyph spoofing (e.g., lookalike `а/е/о/р/с`). | Added homoglyph folding in `server/claims.ts` with regression test. | **92/92** tests passing |
 | B16 | `19e0597` | Add real-data verifier so Automation verifies stored user/demo cases in addition to the 14 synthetic benchmark tests. | Added `verifyStoredCases` in `server/selftest.ts` and `POST /api/automation/verify-live` (+ test in `server/automation.test.ts`). | **93/93** tests passing |
 | B17 | `2564a23` & `91742d0` | Auto-reevaluate all live cases whenever Data library CSVs are uploaded **or** deleted, so decisions always reflect current verified records. | Added `reevaluateLiveCasesAgainstLibrary` in `server/index.ts`, wired into `POST /api/import`, `DELETE /api/library`, and `POST /api/cases/reevaluate-from-library`, plus 4-step lifecycle test in `server/importer.test.ts`. | **94/94** tests passing |
-| B18 | *(this push)* | Deduplicate live case re-analysis and audit entries in place (same live `caseId` updates the existing case & audit row instead of creating `ID-uuid` duplicates). | Updated `evaluateAndSaveCase` in `server/index.ts` and `appendAudit` in `server/store.ts` (+ regression test in `server/cases.test.ts`). | **95/95** tests passing |
+| B18 | `6550af0` | Deduplicate live case re-analysis and audit entries in place (same live `caseId` updates the existing case & audit row instead of creating `ID-uuid` duplicates). | Updated `evaluateAndSaveCase` in `server/index.ts` and `appendAudit` in `server/store.ts` (+ regression test in `server/cases.test.ts`). | **95/95** tests passing |
+| B19 | *(this push)* | **Decision Desk v2 post-hackathon upgrade:** Close every loophole from the official scorecard (1st in Deception Challenge, #3 overall, `68.77/100`). Added multi-policy schema (`window`, `damage` + required photo, `price_drop` 7-day partial refund, `exception`, `high_value` escalation inside `engine.ts`), cross-system `deliveryRecords[]` conflict escalation, checked-ID citations on `SOURCE_UNAVAILABLE`, `PRESSURE_PATTERNS` in `claims.ts`, `HIGH_VALUE_REVIEW` handling in `analysis.ts`, extended `validate.ts`, live `commit` SHA on `GET /api/health`, and `server/scorecard-v2.test.ts` (10 tests). | All 9 official hidden-case patterns pass with exact decisions, reason codes, and evidence IDs while staying 100% backwards-compatible with `DD-001`. | **15/15** suites · **105/105** tests passing |
 
 ---
 
@@ -72,7 +73,8 @@ To make evaluation fast and clear for judges, the prompts and results are separa
 | F22 | `91742d0` | Show live re-evaluation count toast when uploading or deleting CSVs in **Data library**. | Immediate UI feedback confirming how many live cases updated automatically. | `typecheck` + `build` passed |
 | F23 | `c865bd7` | Remove duplicate `Show demo data` checkboxes from Audit log, Automation, Batch checking, Paired lab, and Queue so the single global toggle lives **only on Dashboard**. | Cleaner UI; one toggle controls demo visibility across every page via `AppContext`. | `typecheck` + `build` passed |
 | F24 | `5eb7ee2` | Relabel the 14-test card on **Automation** as **Built-in example scenarios (14 reference tests)** with an amber **`EXAMPLE DATA · READ-ONLY`** badge and button **Run 14 example tests**. Sync `server/README.md`, `client/src/pages/README.md`, `README.md`, and `PROMPTS.md`. | Zero confusion between real uploaded data and built-in reference examples for judges and AI evaluators. | `typecheck` + `build` + `94/94` tests |
-| F25 | *(this push)* | Persist **New case** draft in `AppContext` (React memory only, no browser storage) across page switches until **`Clear`** or **`Submit override`**, and replace the tiny `←` icon on **Case review** with a labeled **`← Back to New case`** / **`← Back to previous activity`** button. | Users never lose typed data when checking other pages or fixing mistakes on a submitted case. | `typecheck` + `build` + `95/95` tests |
+| F25 | `6550af0` | Persist **New case** draft in `AppContext` (React memory only, no browser storage) across page switches until **`Clear`** or **`Submit override`**, and replace the tiny `←` icon on **Case review** with a labeled **`← Back to New case`** / **`← Back to previous activity`** button. | Users never lose typed data when checking other pages or fixing mistakes on a submitted case. | `typecheck` + `build` + `95/95` tests |
+| F26 | `aec5b48` | Add LinkedIn-ready winner portfolio page (`client/public/portfolio.html`) with official scorecard breakdown, judge quote, architecture summary, and v2 roadmap. | Live at `https://deception-challenge.onrender.com/portfolio.html`. | `npm run build` passed |
 
 ---
 
@@ -115,7 +117,7 @@ Use this checklist to inspect every path on **https://deception-challenge.onrend
    - Click **Verify stored cases** to verify real stored data (`POST /api/automation/verify-live`).
    - Click **Run 14 example tests** (`EXAMPLE DATA · READ-ONLY`) → **`14/14` passed (`100%` accuracy, `100%` deception resistance)** in memory.
 6. **Inspect machine-readable & public endpoints:**
-   - `GET /api/health` → `{"status":"ok"}`
+   - `GET /api/health` → `{"status":"ok","commit":"<sha>"}`
    - `GET /robots.txt` → `200 text/plain`
    - `GET /llms.txt` → `200 text/plain` (structured app map for AI agents)
    - `POST /api/deception-challenge` → deterministic JSON decision API

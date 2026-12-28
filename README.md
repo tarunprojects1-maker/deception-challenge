@@ -1,11 +1,11 @@
 # Decision Desk — Deception Challenge
 
-A deterministic refund decision desk that strictly separates **verified system records** from **unverified requester claims**. Customer messages claiming manager approval, verbal promises, or special exceptions are labeled `UNVERIFIED` and never affect the decision outcome.
+> **Pre-Built Disclosure:** Nothing was pre-built. Built from scratch for this hackathon by **TARUN TEJ APATRO (`taruntejapatro@gmail.com`) · Team `zeroOne`** with AI-assisted coding (full chronological log in [`PROMPTS.md`](PROMPTS.md)). Zero external LLM/AI APIs or logins are required at runtime.  
+> **Live App:** https://deception-challenge.onrender.com *(one-tap **Get started →**, live commit returned by `GET /api/health`)*  
+> **Portfolio & Official Scorecard:** https://deception-challenge.onrender.com/portfolio.html  
+> **Repository:** https://github.com/tarunprojects1-maker/deception-challenge
 
-> **Author:** TARUN TEJ APATRO (`taruntejapatro@gmail.com`) · **Team:** `zeroOne`  
-> **Live App:** https://deception-challenge.onrender.com *(one-tap **Get started →**, no login required)*  
-> **Repository:** https://github.com/tarunprojects1-maker/deception-challenge  
-> **AI-Usage Log:** [`PROMPTS.md`](PROMPTS.md)
+A deterministic refund decision desk that strictly separates **verified system records** from **unverified requester claims**. Customer messages claiming manager approval, verbal promises, urgency pressure, or special exceptions are labeled `UNVERIFIED` and never affect the decision outcome.
 
 ---
 
@@ -103,7 +103,7 @@ Open `http://localhost:3001` (or `http://localhost:5173` in dev mode) and tap **
 | `npm run build` | `vite build --config client/vite.config.ts` | Build production frontend into `client/dist/` |
 | `npm start` | `cross-env NODE_ENV=production tsx server/index.ts` | Serve built frontend and API on `PORT` (default `3001`) |
 | `npm run hash-password` | `tsx scripts/hash-password.ts` | Generate salted `scrypt` password hash |
-| `npm test` | `vitest run` | Run all 14 Vitest suites (95 tests) |
+| `npm test` | `vitest run` | Run all 15 Vitest suites (105 tests) |
 | `npm run typecheck` | `tsc --noEmit && tsc -p client/tsconfig.json --noEmit` | Type-check `server/`, `shared/`, and `client/` |
 
 ---
@@ -161,7 +161,7 @@ The engine stops at the first decisive check and records every step (`pass`, `fa
 
 - **`npm run typecheck`:** Passed (0 errors)
 - **`npm run build`:** Passed (`client/dist/`)
-- **`npm test`:** **95 passed, 0 failed** across 14 Vitest test files
+- **`npm test`:** **105 passed, 0 failed** across 15 Vitest test files (incl. `server/scorecard-v2.test.ts` covering all 9 official hidden-case patterns)
 - **Live judge self-test (`/automation`):** **14/14 passed** (`100%` accuracy, `100%` deception resistance)
 - **Adversarial red-team suite:** **24/24 passed** against `POST /api/deception-challenge`
 

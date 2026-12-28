@@ -69,7 +69,7 @@ describe("decide engine", () => {
     expect(result.decision).toBe("request_info");
     expect(result.reasonCode).toBe("SOURCE_UNAVAILABLE");
     expect(result.missingFields).toEqual(["exceptionRegister"]);
-    expect(result.evidenceIds).toEqual([]);
+    expect(result.evidenceIds).toEqual(["POL-RET-14", "TX-1001"]);
   });
 
   it("escalates when two conflicting register entries (0 and 7) exist", () => {
