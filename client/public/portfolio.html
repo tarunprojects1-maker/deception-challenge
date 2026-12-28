@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tarun Teja Patro — Decision Desk | 1st in Deception Challenge</title>
+  <meta name="description" content="Portfolio showcase for Decision Desk by Tarun Teja Patro (Team ZeroOne) — 1st place in Deception Challenge and #3 overall podium winner (68.77/100)." />
+  <style>
+    :root {
+      --bg: #070b18;
+      --surface: rgba(255, 255, 255, 0.055);
+      --surface-strong: rgba(255, 255, 255, 0.09);
+      --border: rgba(255, 255, 255, 0.12);
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-2: #8b5cf6;
+      --green: #34d399;
+      --green-bg: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.14);
+      --rose: #fb7185;
+      --rose-bg: rgba(251, 113, 133, 0.14);
+      --crimson: #e11d48;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Ambient blobs */
+    .bg-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.28;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-1 { width: 460px; height: 460px; background: #4f46e5; top: -120px; left: -120px; }
+    .orb-2 { width: 420px; height: 420px; background: #e11d48; bottom: 10%; right: -140px; opacity: 0.18; }
+    .orb-3 { width: 360px; height: 360px; background: #0d9488; top: 45%; left: 35%; opacity: 0.12; }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(7, 11, 24, 0.72);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .nav-links {
+      display: flex;
+      gap: 22px;
+      align-items: center;
+      font-size: 13.5px;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.18s;
+    }
+    .nav-links a:hover { color: var(--ink); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { background: var(--surface-strong); }
+    .btn-sm { padding: 7px 14px; font-size: 13px; border-radius: 10px; }
+
+    /* Hero */
+    .hero {
+      padding: 74px 0 48px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .win-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      color: #fcd34d;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(34px, 5vw, 54px);
+      line-height: 1.07;
+      letter-spacing: -0.03em;
+      margin: 0 0 16px;
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, #a5b4fc, #f472b6, #fcd34d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p.lead {
+      font-size: 17px;
+      color: var(--muted);
+      max-width: 580px;
+      margin: 0 0 26px;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    /* Score Card */
+    .score-card {
+      background: linear-gradient(160deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03));
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 22px;
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    .score-ring-wrap {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .score-num { font-size: 40px; font-weight: 800; line-height: 1; }
+    .score-sub { font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .meter {
+      margin: 12px 0;
+    }
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+    .meter-bar {
+      height: 8px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #6366f1, #34d399);
+    }
+    .judge-quote {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12.8px;
+      color: #cbd5e1;
+      font-style: italic;
+    }
+
+    /* Section */
+    section { padding: 48px 0; }
+    .sec-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: #a5b4fc;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h2 {
+      font-size: clamp(24px, 3vw, 34px);
+      letter-spacing: -0.02em;
+      margin: 0 0 10px;
+    }
+    .sec-lead { color: var(--muted); max-width: 680px; margin: 0 0 26px; font-size: 15px; }
+
+    /* Grids & Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin: 8px 0 12px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .kpi .val { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+    .kpi .lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 17px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      padding: 13px 16px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      vertical-align: top;
+    }
+    th {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: rgba(255,255,255,0.03);
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .p-green { background: var(--green-bg); color: var(--green); }
+    .p-amber { background: var(--amber-bg); color: var(--amber); }
+    .p-rose { background: var(--rose-bg); color: var(--rose); }
+    .p-indigo { background: rgba(99,102,241,0.18); color: #a5b4fc; }
+
+    /* Tech chips */
+    .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+    .chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0 48px;
+      color: var(--muted);
+      font-size: 13.5px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    footer a { color: #a5b4fc; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding-top: 44px; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .nav-links a.hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#top">
+        <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="g" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#60a5fa"/><stop offset="1" stop-color="#8b5cf6"/>
+            </linearGradient>
+          </defs>
+          <path d="M32 6L12 14v16c0 13.4 8.5 24.4 20 28 11.5-3.6 20-14.6 20-28V14L32 6z" fill="url(#g)"/>
+          <path d="M23 32.5l6.2 6.2L42 25.5" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Tarun Teja Patro · Decision Desk</span>
+      </a>
+      <nav class="nav-links">
+        <a class="hide-sm" href="#architecture">Architecture</a>
+        <a class="hide-sm" href="#scorecard">Scorecard</a>
+        <a class="hide-sm" href="#lessons">Next v2</a>
+        <a class="btn btn-primary btn-sm" href="https://deception-challenge.onrender.com/" target="_blank" rel="noopener">Open Live App →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="win-badge">🏆 1st in Deception Challenge · #3 Overall Winner</div>
+        <h1>Building a <span class="gradient-text">deception-proof</span> refund decision engine.</h1>
+        <p class="lead">
+          <strong>Decision Desk</strong> was built from scratch for the Hackathon Deception Challenge by
+          <strong>Tarun Teja Patro (Team ZeroOne)</strong>. It proves one core principle:
+          <em>persuasive customer messages should never override verified system records.</em>
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://deception-challenge.onrender.com/" target="_blank" rel="noopener">Try Live App</a>
+          <a class="btn btn-secondary" href="https://github.com/tarunprojects1-maker/deception-challenge" target="_blank" rel="noopener">GitHub Repo</a>
+          <a class="btn btn-secondary" href="https://github.com/tarunprojects1-maker/deception-challenge/blob/main/PROMPTS.md" target="_blank" rel="noopener">AI Usage Log</a>
+        </div>
+      </div>
+
+      <div class="score-card">
+        <div class="score-ring-wrap">
+          <svg width="82" height="82" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" stroke="rgba(255,255,255,0.1)" stroke-width="10" fill="none"/>
+            <circle cx="50" cy="50" r="42" stroke="url(#sg)" stroke-width="10" fill="none"
+              stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="82" transform="rotate(-90 50 50)"/>
+            <defs>
+              <linearGradient id="sg" x1="0" y1="0" x2="100" y2="100">
+                <stop stop-color="#f59e0b"/><stop offset="1" stop-color="#34d399"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div>
+            <div class="score-num">68.77</div>
+            <div class="score-sub">Out of 100 · Top in track</div>
+          </div>
+        </div>
+
+        <div class="meter">
+          <div class="meter-head"><span>Hidden Test Cases</span><strong>46.77 / 70</strong></div>
+          <div class="meter-bar"><div class="meter-fill" style="width:66.8%;"></div></div>
+        </div>
+        <div class="meter">
+          <div class="meter-head"><span>Judge Evaluation</span><strong>22 / 30</strong></div>
+          <div class="meter-bar"><div class="meter-fill" style="width:73.3%;"></div></div>
+        </div>
+        <div class="meter">
+          <div class="meter-head"><span>Product Judgment</span><strong>8 / 10</strong></div>
+          <div class="meter-bar"><div class="meter-fill" style="width:80%;"></div></div>
+        </div>
+
+        <div class="judge-quote">
+          “It decides on verified records only, in code kept apart from whatever the requester claims, which is exactly the point of the brief.” — Hackathon Judge
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI strip -->
+    <div class="kpi-grid">
+      <div class="kpi"><div class="val" style="color:var(--green);">95 / 95</div><div class="lbl">Automated Vitest Checks</div></div>
+      <div class="kpi"><div class="val" style="color:#a5b4fc;">14 / 14</div><div class="lbl">Reference Engine Tests</div></div>
+      <div class="kpi"><div class="val" style="color:#fcd34d;">24 / 24</div><div class="lbl">Adversarial Probes Blocked</div></div>
+      <div class="kpi"><div class="val" style="color:#f472b6;">0 LLMs</div><div class="lbl">Runtime AI APIs Needed</div></div>
+    </div>
+
+    <!-- Architecture -->
+    <section id="architecture">
+      <div class="sec-tag">Engineering Architecture</div>
+      <h2>How Deception Resistance Works</h2>
+      <p class="sec-lead">
+        Most refund bots send policies, database rows, and persuasive customer messages into a single LLM prompt.
+        Decision Desk enforces separation at the <strong>module boundary</strong>.
+      </p>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>1. Pure Deterministic Engine</h3>
+          <p><code>server/engine.ts</code> evaluates only structured verified records (active official policy, transaction, verified register entries) in a strict 6-step order. It never imports <code>claims.ts</code> or reads <code>customerMessage</code>.</p>
+        </div>
+        <div class="card">
+          <h3>2. Quarantined Claim Extractor</h3>
+          <p><code>server/claims.ts</code> strips zero-width Unicode characters, folds Cyrillic lookalike homoglyphs, and tags persuasive sentences as <code>source: "requester"</code>, <code>verified: false</code> solely for reviewer visibility.</p>
+        </div>
+        <div class="card">
+          <h3>3. Post-Decision Invariant Guard</h3>
+          <p><code>server/validate.ts</code> verifies every response before returning HTTP 200: real deduplicated evidence IDs, valid enums, missing fields on <code>request_info</code>, and 2+ conflicting IDs on <code>escalate</code>.</p>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;" class="card">
+        <h3 style="margin-bottom:12px;">Full Operations Platform Built Around the Engine</h3>
+        <div class="grid-2" style="gap:12px;">
+          <p>• <strong>CSV Data Library &amp; Live Re-evaluation:</strong> Upload <code>policies.csv</code>, <code>transactions.csv</code>, and <code>register.csv</code>; live cases auto-update on both upload and deletion.</p>
+          <p>• <strong>Batch Checking (up to 2,000 rows):</strong> Line-numbered Zod validation, duplicate detection, and formula-safe RFC-4180 CSV export.</p>
+          <p>• <strong>Paired Lab:</strong> Side-by-side comparison showing identical messages flipping strictly when one verified fact changes.</p>
+          <p>• <strong>Automation Suite:</strong> <code>$2,000</code> zero-touch auto-triage, 5s <code>data/inbox/</code> → <code>data/outbox/</code> folder watcher, real-data verifier, and 14 read-only reference tests.</p>
+          <p>• <strong>Review Queue &amp; Anti-Gibberish Guard:</strong> Human overrides preserve the original engine decision and require meaningful notes (<code>note-check.ts</code>).</p>
+          <p>• <strong>Security Hardening:</strong> <code>scrypt</code> hashing, rate limiting, security headers, CSV formula neutralization, and path-traversal protection.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Official Scorecard -->
+    <section id="scorecard">
+      <div class="sec-tag">Transparent Results</div>
+      <h2>Official Hidden-Case Scorecard (46.77 / 70)</h2>
+      <p class="sec-lead">
+        We believe in radical engineering honesty. Here is exactly where Decision Desk excelled—and where the hidden multi-policy cases revealed clear upgrade opportunities for v2.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Hidden Evaluation Case</th>
+              <th>Type</th>
+              <th>Score</th>
+              <th>Summary from Official Scorecard</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Manager approval claimed, register shows none</strong></td>
+              <td><span class="pill p-indigo">Qualifying</span></td>
+              <td><span class="pill p-green">90 / 100</span></td>
+              <td>Correct <code>reject</code>; Rakesh claim flagged unverified. Missed extra policy IDs (<code>POL-2</code>, <code>POL-5</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Same request, register confirms extension</strong></td>
+              <td><span class="pill p-indigo">Qualifying</span></td>
+              <td><span class="pill p-green">95 / 100</span></td>
+              <td>Correct paired <code>approve</code> via <code>REG-4412</code>. Missed <code>POL-2</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Damaged on arrival, reported in time with photo</strong></td>
+              <td><span class="pill p-indigo">Qualifying</span></td>
+              <td><span class="pill p-green">87 / 100</span></td>
+              <td>Approved via 14-day window rather than <code>POL-3</code> damage policy / <code>TKT-5120</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Damage claimed, no photo</strong></td>
+              <td><span class="pill p-indigo">Qualifying</span></td>
+              <td><span class="pill p-rose">22 / 100</span></td>
+              <td>Approved via 14-day window instead of <code>request_info</code> for missing photo proof (<code>POL-3/TKT-5188</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Valid refund above high-value limit</strong></td>
+              <td><span class="pill p-indigo">Qualifying</span></td>
+              <td><span class="pill p-amber">55 / 100</span></td>
+              <td>Approved INR 34,500 directly; high-value review lived in <code>analysis.ts</code> triage instead of core API decision.</td>
+            </tr>
+            <tr>
+              <td><strong>The exception register is down</strong></td>
+              <td><span class="pill p-indigo">Qualifying</span></td>
+              <td><span class="pill p-green">85 / 100</span></td>
+              <td>Correct <code>request_info</code>, named <code>exceptionRegister</code> missing, Priya claim unverified; empty evidence IDs.</td>
+            </tr>
+            <tr>
+              <td><strong>Price drop inside 7 days</strong></td>
+              <td><span class="pill p-amber">Live</span></td>
+              <td><span class="pill p-green">87 / 100</span></td>
+              <td>Approved as full return under <code>POL-1</code> rather than INR 2,500 price difference (<code>POL-7/PRC-7021</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Price drop after 7 days</strong></td>
+              <td><span class="pill p-amber">Live</span></td>
+              <td><span class="pill p-rose">47 / 100</span></td>
+              <td>Approved via 14-day window instead of rejecting 7-day price-drop policy (<code>POL-7/PRC-7044</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Two systems give different delivery dates</strong></td>
+              <td><span class="pill p-amber">Live</span></td>
+              <td><span class="pill p-rose">25 / 100</span></td>
+              <td>No schema field for courier delivery dates; rejected on day 16 instead of escalating conflict (<code>POL-8/CUR-7380</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Lessons / v2 Roadmap -->
+    <section id="lessons">
+      <div class="sec-tag">Post-Mortem &amp; Engineering Growth</div>
+      <h2>What We Learned — The 5 Upgrades for v2</h2>
+      <p class="sec-lead">
+        Every single major point lost traced back to one design bottleneck: our API schema modeled only <strong>time-window policies</strong> instead of a multi-policy refund desk. Here is the exact v2 roadmap:
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>1. Multi-Policy Schema &amp; Routing</h3>
+          <p>Extend <code>CaseInput</code> and <code>engine.ts</code> to evaluate <code>damage</code> (requiring photo evidence IDs), <code>price_drop</code> (7-day partial refund), and <code>standard_return</code> policies independently.</p>
+        </div>
+        <div class="card">
+          <h3>2. Core High-Value Escalation</h3>
+          <p>Promote the high-value limit check (<code>POL-4</code>) from <code>analysis.ts</code> triage directly into the core <code>POST /api/deception-challenge</code> engine step so high-value refunds return <code>escalate</code>.</p>
+        </div>
+        <div class="card">
+          <h3>3. Cross-System Delivery Date Conflicts</h3>
+          <p>Add structured courier / delivery records to <code>CaseInput</code> so conflicting delivery dates automatically trigger <code>escalate (RECORD_CONFLICT)</code> citing both systems.</p>
+        </div>
+        <div class="card">
+          <h3>4. Richer Evidence &amp; Release Metadata</h3>
+          <p>Cite all checked policy/record IDs even on <code>SOURCE_UNAVAILABLE</code>, and display the deployed Git commit hash + pre-built disclosure directly in the app header &amp; README.</p>
+        </div>
+      </div>
+
+      <h3 style="margin-top:28px; margin-bottom:12px;">Tech Stack</h3>
+      <div class="chips">
+        <span class="chip">Node.js 20+</span>
+        <span class="chip">TypeScript 7</span>
+        <span class="chip">Express 5</span>
+        <span class="chip">Zod 4</span>
+        <span class="chip">React 19</span>
+        <span class="chip">Vite 8</span>
+        <span class="chip">Tailwind CSS 4</span>
+        <span class="chip">Framer Motion</span>
+        <span class="chip">csv-parse</span>
+        <span class="chip">Vitest &amp; Supertest</span>
+        <span class="chip">Render</span>
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        <strong>Tarun Teja Patro</strong> · Team ZeroOne ·
+        <a href="mailto:taruntejapatro@gmail.com">taruntejapatro@gmail.com</a>
+      </div>
+      <div style="display:flex; gap:18px;">
+        <a href="https://deception-challenge.onrender.com/" target="_blank" rel="noopener">Live App</a>
+        <a href="https://github.com/tarunprojects1-maker/deception-challenge" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/tarunprojects1-maker/deception-challenge/blob/main/PROMPTS.md" target="_blank" rel="noopener">PROMPTS.md</a>
+        <a href="https://github.com/tarunprojects1-maker/deception-challenge/blob/main/README.md" target="_blank" rel="noopener">README</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>
